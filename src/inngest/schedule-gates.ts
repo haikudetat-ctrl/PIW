@@ -40,6 +40,12 @@ export const scheduleGates = {
   accessRouteReadSync: (environment: Environment) =>
     isTrue(environment.INTEGRATIONS_LEADMASTER_ENABLED)
     || isTrue(environment.INTEGRATIONS_JOBNIMBUS_ENABLED),
+  // Both steps return before any work unless their flag is "true".
+  metaInstantFormSync: (environment: Environment) =>
+    isTrue(environment.META_INSTANT_FORM_IMPORT_ENABLED)
+    || isTrue(environment.META_CRM_EVENTS_ENABLED),
+  metaSeedAudienceSync: (environment: Environment) =>
+    isTrue(environment.META_SEED_AUDIENCE_SYNC_ENABLED),
 };
 
 export function onlyWhen<T>(enabled: boolean, inngestFunction: T): T[] {
