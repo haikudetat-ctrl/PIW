@@ -46,18 +46,20 @@ import {
 } from "@/inngest/functions/virtual-consultation-worker";
 
 import {approvedSmsWorker} from "@/inngest/functions/approved-sms-worker";
-import { onlyWhen, scheduleGates } from "@/inngest/schedule-gates";
+import { onlyWhen, scheduleGates, withoutSchedulesOnPreview } from "@/inngest/schedule-gates";
 
 export const maxDuration = 300;
 
 // Scheduled functions whose feature is switched off are not served, so
 // Inngest stops scheduling (and billing) runs that would do nothing. Turning
 // the feature on takes effect on the next deploy, which re-registers them.
+// Preview deployments serve no scheduled functions at all: they share
+// production's database and keys (see withoutSchedulesOnPreview).
 const environment = process.env;
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [
+  functions: withoutSchedulesOnPreview(environment, [
     publishOutbox,
     processDiagnosticEvent,
     crmWriter,
@@ -95,5 +97,5 @@ export const { GET, POST, PUT } = serve({
     bookingMaintenance,
     ...onlyWhen(scheduleGates.setterCallbackSla(environment), setterCallbackSla),
     ...onlyWhen(scheduleGates.approvedBookingSms(environment), approvedSmsWorker),
-  ],
+  ]),
 });
