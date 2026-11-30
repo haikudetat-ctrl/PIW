@@ -20,6 +20,7 @@ import { accessRouteReadSync } from "@/inngest/functions/access-route-read-sync"
 import { assessmentAbandonmentWorker } from "@/inngest/functions/assessment-abandonment-worker";
 import { metaConversionSender } from "@/inngest/functions/meta-conversion-sender";
 import { metaConversionSweeper } from "@/inngest/functions/meta-conversion-sweeper";
+import { metaInstantFormSync, metaSeedAudienceSync } from "@/inngest/functions/meta-instant-form";
 import {
   clickIdRetention,
   googleAdsConversionScheduler,
@@ -97,5 +98,7 @@ export const { GET, POST, PUT } = serve({
     bookingMaintenance,
     ...onlyWhen(scheduleGates.setterCallbackSla(environment), setterCallbackSla),
     ...onlyWhen(scheduleGates.approvedBookingSms(environment), approvedSmsWorker),
+    ...onlyWhen(scheduleGates.metaInstantFormSync(environment), metaInstantFormSync),
+    ...onlyWhen(scheduleGates.metaSeedAudienceSync(environment), metaSeedAudienceSync),
   ]),
 });
