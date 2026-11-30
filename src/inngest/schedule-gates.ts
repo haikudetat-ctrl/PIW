@@ -1,3 +1,4 @@
+import type { InngestFunction } from "inngest";
 import { hasSmsClients } from "@/modules/sms/client-config";
 
 // Inngest bills every scheduled run as an execution, including runs that
@@ -44,4 +45,28 @@ export const scheduleGates = {
 
 export function onlyWhen<T>(enabled: boolean, inngestFunction: T): T[] {
   return enabled ? [inngestFunction] : [];
+}
+
+// Preview deployments share production's database and keys, so a scheduled
+// function served from a preview would publish, send and sync production data
+// from an unreviewed branch. Previews serve event-triggered functions only;
+// production and local development keep every schedule.
+export function isPreviewDeployment(environment: Environment): boolean {
+  return environment.VERCEL_ENV
+    ? environment.VERCEL_ENV === "preview"
+    : environment.DEPLOYMENT_ENV === "preview";
+}
+
+export function isScheduled(inngestFunction: InngestFunction.Any): boolean {
+  const triggers: ReadonlyArray<{ cron?: unknown }> = inngestFunction.opts.triggers ?? [];
+  return triggers.some((trigger) => typeof trigger.cron === "string" && trigger.cron.length > 0);
+}
+
+export function withoutSchedulesOnPreview<T extends InngestFunction.Any>(
+  environment: Environment,
+  inngestFunctions: readonly T[],
+): T[] {
+  return isPreviewDeployment(environment)
+    ? inngestFunctions.filter((inngestFunction) => !isScheduled(inngestFunction))
+    : [...inngestFunctions];
 }
