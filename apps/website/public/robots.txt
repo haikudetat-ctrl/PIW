@@ -1,5 +1,7 @@
 # All Season Solar — robots.txt
-# Standard crawlers welcome across the full site.
+# This site is kept out of search results with an X-Robots-Tag: noindex
+# header (see next.config.ts); allseasonsolar.net is the canonical site.
+# Crawling stays allowed so search engines can see that header.
 
 User-agent: *
 Allow: /
@@ -20,5 +22,3 @@ Allow: /
 
 User-agent: CCBot
 Allow: /
-
-Sitemap: https://allseasonroofingquote.com/sitemap.xml
