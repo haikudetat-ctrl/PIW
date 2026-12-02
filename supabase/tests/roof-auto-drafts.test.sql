@@ -104,6 +104,7 @@ select is(
 );
 
 -- People: cannot create auto drafts; saving one marks it reviewed.
+grant select on drafted to authenticated;
 select set_config('request.jwt.claims', '{"sub":"98000000-0000-4000-8000-000000000102","role":"authenticated"}', true);
 set local role authenticated;
 select is(
@@ -147,7 +148,8 @@ create temporary table second_drafted as select public.settle_roof_auto_draft(
     'wastePercent', 10, 'totalSlopedSqft', 100, 'squares', 1
   )
 ) as measurement_id;
-update public.leadconduit_events set submitted_address = null where lead_id in ('lead-second', 'lead-new');
+update public.leadconduit_events set submitted_address = null
+where company_id = '98000000-0000-4000-8000-00000000000a' and lead_id in ('lead-second', 'lead-new');
 select is(public.purge_roof_auto_drafts('98000000-0000-4000-8000-00000000000a'), 1, 'one unreviewed draft is purged');
 select is(
   (select count(*)::integer from public.roof_measurements where id = (select measurement_id from second_drafted)),
