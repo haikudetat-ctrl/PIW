@@ -22,6 +22,11 @@ describe("scheduleGates", () => {
     for (const gate of Object.values(scheduleGates)) expect(gate({})).toBe(false);
   });
 
+  it("schedules roof auto drafts only when their flag is exactly true", () => {
+    expect(scheduleGates.roofAutoDrafts({ ROOF_AUTO_DRAFTS_ENABLED: "true" })).toBe(true);
+    expect(scheduleGates.roofAutoDrafts({ ROOF_AUTO_DRAFTS_ENABLED: "yes" })).toBe(false);
+  });
+
   it("schedules the setter callback SLA only when its flag is exactly true", () => {
     expect(scheduleGates.setterCallbackSla({ SETTER_CALLBACK_SLA_ENABLED: "true" })).toBe(true);
     expect(scheduleGates.setterCallbackSla({ SETTER_CALLBACK_SLA_ENABLED: "1" })).toBe(false);

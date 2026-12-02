@@ -6582,6 +6582,82 @@ export type Database = {
           },
         ]
       }
+      roof_auto_drafts: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          company_id: string
+          created_at: string
+          engine: string | null
+          error_category: string | null
+          first_attempt_at: string | null
+          id: string
+          leadconduit_event_id: string | null
+          next_attempt_at: string
+          roof_measurement_id: string | null
+          source: string
+          source_lead_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          company_id: string
+          created_at?: string
+          engine?: string | null
+          error_category?: string | null
+          first_attempt_at?: string | null
+          id?: string
+          leadconduit_event_id?: string | null
+          next_attempt_at?: string
+          roof_measurement_id?: string | null
+          source: string
+          source_lead_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          company_id?: string
+          created_at?: string
+          engine?: string | null
+          error_category?: string | null
+          first_attempt_at?: string | null
+          id?: string
+          leadconduit_event_id?: string | null
+          next_attempt_at?: string
+          roof_measurement_id?: string | null
+          source?: string
+          source_lead_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roof_auto_drafts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_leadconduit_event_id_fkey"
+            columns: ["leadconduit_event_id"]
+            isOneToOne: false
+            referencedRelation: "leadconduit_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_roof_measurement_id_fkey"
+            columns: ["roof_measurement_id"]
+            isOneToOne: false
+            referencedRelation: "roof_measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roof_measurements: {
         Row: {
           address: string
@@ -6589,13 +6665,18 @@ export type Database = {
           created_at: string
           created_by: string | null
           drawing: Json
+          engine: string | null
           id: string
           job_jnid: string | null
           latitude: number
           lengths_ft: Json
           longitude: number
           measured: Json | null
+          origin: string
           predominant_pitch_rise: number | null
+          review_flags: Json
+          reviewed_at: string | null
+          reviewed_by: string | null
           solar_building_name: string | null
           solar_imagery_date: string | null
           solar_response: Json | null
@@ -6611,13 +6692,18 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           drawing: Json
+          engine?: string | null
           id?: string
           job_jnid?: string | null
           latitude: number
           lengths_ft?: Json
           longitude: number
           measured?: Json | null
+          origin?: string
           predominant_pitch_rise?: number | null
+          review_flags?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           solar_building_name?: string | null
           solar_imagery_date?: string | null
           solar_response?: Json | null
@@ -6633,13 +6719,18 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           drawing?: Json
+          engine?: string | null
           id?: string
           job_jnid?: string | null
           latitude?: number
           lengths_ft?: Json
           longitude?: number
           measured?: Json | null
+          origin?: string
           predominant_pitch_rise?: number | null
+          review_flags?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           solar_building_name?: string | null
           solar_imagery_date?: string | null
           solar_response?: Json | null
@@ -6660,6 +6751,13 @@ export type Database = {
           {
             foreignKeyName: "roof_measurements_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "admin_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_measurements_reviewed_by_fkey"
+            columns: ["reviewed_by"]
             isOneToOne: false
             referencedRelation: "admin_profiles"
             referencedColumns: ["id"]
@@ -9370,6 +9468,34 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      claim_roof_auto_drafts: {
+        Args: { p_company_id: string; p_daily_limit: number; p_limit: number }
+        Returns: {
+          address: string
+          attempts: number
+          id: string
+          source_lead_id: string
+        }[]
+      }
+      enqueue_leadconduit_roof_auto_drafts: {
+        Args: { p_company_id: string; p_limit?: number; p_since: string }
+        Returns: number
+      }
+      purge_roof_auto_drafts: {
+        Args: { p_company_id: string }
+        Returns: number
+      }
+      settle_roof_auto_draft: {
+        Args: {
+          p_engine?: string
+          p_error_category?: string
+          p_id: string
+          p_measurement?: Json
+          p_retry_after?: unknown
+          p_status: string
+        }
+        Returns: string
       }
       reserve_provider_usage: {
         Args: { p_api_name: string; p_limit: number; p_period_start: string }

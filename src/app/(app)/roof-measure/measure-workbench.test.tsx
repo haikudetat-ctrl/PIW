@@ -229,5 +229,31 @@ describe("roof measuring sandbox, phase 2", () => {
     expect(screen.getByText(/Linked to JobNimbus job #4021/)).toBeInTheDocument();
     expect(screen.getByRole("button", {name: "Save changes"})).toBeInTheDocument();
     expect(fetchLookup).not.toHaveBeenCalled();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  test("marks an unreviewed auto draft and lists what to check", () => {
+    const saved = {
+      id: "11111111-2222-4333-8444-555555555556",
+      address: "132 Windsor Ave, Haddon Township, NJ 08108, USA",
+      latitude: center.lat,
+      longitude: center.lng,
+      squares: 15.5,
+      jobJnid: null,
+      jobLabel: null,
+      updatedAt: "2026-12-02T16:00:00Z",
+      solarResponse: lookupResponse.solar.raw as Record<string, unknown>,
+      drawing: {version: 1 as const, planes: [], overrides: {}, pairModes: {}},
+      measured: null,
+      stories: "unknown" as const,
+      wastePercent: 10,
+      origin: "auto" as const,
+      reviewed: false,
+      reviewFlags: ["Solar's building is 40 m from the address point; make sure it's the right house."],
+    };
+    render(<MeasureWorkbench fetchLookup={vi.fn()} initialSaved={saved} storage={{save: vi.fn(), searchJobs: vi.fn(), list: vi.fn()}} />);
+    expect(screen.getByRole("note")).toHaveTextContent(/Auto draft, not reviewed/);
+    expect(screen.getByRole("note")).toHaveTextContent(/40 m from the address point/);
+    expect(screen.getByRole("button", {name: "Auto drafts to review"})).toBeInTheDocument();
   });
 });
