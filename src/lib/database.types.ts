@@ -4353,6 +4353,78 @@ export type Database = {
           },
         ]
       }
+      meta_crm_event_deliveries: {
+        Row: {
+          attempt_count: number
+          company_id: string
+          created_at: string
+          event_time: string
+          form_lead_id: string
+          id: string
+          last_attempted_at: string | null
+          last_error_category: string | null
+          meta_http_status: number | null
+          meta_trace_id: string | null
+          sent_at: string | null
+          stage: string
+          stage_source: string
+          status: string
+          updated_at: string
+          value: number | null
+        }
+        Insert: {
+          attempt_count?: number
+          company_id: string
+          created_at?: string
+          event_time: string
+          form_lead_id: string
+          id?: string
+          last_attempted_at?: string | null
+          last_error_category?: string | null
+          meta_http_status?: number | null
+          meta_trace_id?: string | null
+          sent_at?: string | null
+          stage: string
+          stage_source: string
+          status?: string
+          updated_at?: string
+          value?: number | null
+        }
+        Update: {
+          attempt_count?: number
+          company_id?: string
+          created_at?: string
+          event_time?: string
+          form_lead_id?: string
+          id?: string
+          last_attempted_at?: string | null
+          last_error_category?: string | null
+          meta_http_status?: number | null
+          meta_trace_id?: string | null
+          sent_at?: string | null
+          stage?: string
+          stage_source?: string
+          status?: string
+          updated_at?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_crm_event_deliveries_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_crm_event_deliveries_form_lead_id_fkey"
+            columns: ["form_lead_id"]
+            isOneToOne: false
+            referencedRelation: "meta_instant_form_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meta_event_deliveries: {
         Row: {
           assessment_id: string | null
@@ -4434,6 +4506,99 @@ export type Database = {
           },
           {
             foreignKeyName: "meta_event_deliveries_company_id_lead_id_fkey"
+            columns: ["company_id", "lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["company_id", "id"]
+          },
+        ]
+      }
+      meta_instant_form_leads: {
+        Row: {
+          ad_id: string | null
+          ad_name: string | null
+          adset_id: string | null
+          adset_name: string | null
+          campaign_id: string | null
+          campaign_name: string | null
+          company_id: string
+          email_normalized: string | null
+          field_data: Json
+          form_id: string
+          id: string
+          imported_at: string
+          is_organic: boolean | null
+          lead_id: string | null
+          meta_created_at: string
+          meta_lead_id: string
+          ownership: string
+          page_id: string | null
+          phone_e164: string | null
+          platform: string | null
+          state_code: string | null
+          updated_at: string
+          zip: string | null
+        }
+        Insert: {
+          ad_id?: string | null
+          ad_name?: string | null
+          adset_id?: string | null
+          adset_name?: string | null
+          campaign_id?: string | null
+          campaign_name?: string | null
+          company_id: string
+          email_normalized?: string | null
+          field_data: Json
+          form_id: string
+          id?: string
+          imported_at?: string
+          is_organic?: boolean | null
+          lead_id?: string | null
+          meta_created_at: string
+          meta_lead_id: string
+          ownership?: string
+          page_id?: string | null
+          phone_e164?: string | null
+          platform?: string | null
+          state_code?: string | null
+          updated_at?: string
+          zip?: string | null
+        }
+        Update: {
+          ad_id?: string | null
+          ad_name?: string | null
+          adset_id?: string | null
+          adset_name?: string | null
+          campaign_id?: string | null
+          campaign_name?: string | null
+          company_id?: string
+          email_normalized?: string | null
+          field_data?: Json
+          form_id?: string
+          id?: string
+          imported_at?: string
+          is_organic?: boolean | null
+          lead_id?: string | null
+          meta_created_at?: string
+          meta_lead_id?: string
+          ownership?: string
+          page_id?: string | null
+          phone_e164?: string | null
+          platform?: string | null
+          state_code?: string | null
+          updated_at?: string
+          zip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_instant_form_leads_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_instant_form_leads_company_id_lead_id_fkey"
             columns: ["company_id", "lead_id"]
             isOneToOne: false
             referencedRelation: "leads"
@@ -6417,6 +6582,90 @@ export type Database = {
           },
         ]
       }
+      roof_measurements: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          drawing: Json
+          id: string
+          job_jnid: string | null
+          latitude: number
+          lengths_ft: Json
+          longitude: number
+          measured: Json | null
+          predominant_pitch_rise: number | null
+          solar_building_name: string | null
+          solar_imagery_date: string | null
+          solar_response: Json | null
+          squares: number
+          stories: string | null
+          total_sloped_sqft: number
+          updated_at: string
+          waste_percent: number | null
+        }
+        Insert: {
+          address: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          drawing: Json
+          id?: string
+          job_jnid?: string | null
+          latitude: number
+          lengths_ft?: Json
+          longitude: number
+          measured?: Json | null
+          predominant_pitch_rise?: number | null
+          solar_building_name?: string | null
+          solar_imagery_date?: string | null
+          solar_response?: Json | null
+          squares: number
+          stories?: string | null
+          total_sloped_sqft: number
+          updated_at?: string
+          waste_percent?: number | null
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          drawing?: Json
+          id?: string
+          job_jnid?: string | null
+          latitude?: number
+          lengths_ft?: Json
+          longitude?: number
+          measured?: Json | null
+          predominant_pitch_rise?: number | null
+          solar_building_name?: string | null
+          solar_imagery_date?: string | null
+          solar_response?: Json | null
+          squares?: number
+          stories?: string | null
+          total_sloped_sqft?: number
+          updated_at?: string
+          waste_percent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roof_measurements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_measurements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "admin_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roof_pricing_adjustments: {
         Row: {
           active: boolean
@@ -8209,6 +8458,18 @@ export type Database = {
           utm_source: string
         }[]
       }
+      claim_meta_crm_event_deliveries: {
+        Args: { p_claimed_at: string; p_limit: number }
+        Returns: {
+          delivery_id: string
+          email_normalized: string
+          event_time: string
+          meta_lead_id: string
+          phone_e164: string
+          stage: string
+          value: number
+        }[]
+      }
       claim_meta_delivery: {
         Args: { p_claimed_at: string; p_delivery_id: string }
         Returns: {
@@ -8383,6 +8644,16 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      complete_meta_crm_event_deliveries: {
+        Args: {
+          p_completed_at: string
+          p_delivery_ids: string[]
+          p_diagnostic: string
+          p_meta_http_status: number
+          p_status: string
+        }
+        Returns: number
       }
       complete_meta_delivery: {
         Args: {
@@ -8653,6 +8924,38 @@ export type Database = {
         Returns: string
       }
       has_company_role: { Args: { p_minimum: string }; Returns: boolean }
+      import_meta_instant_form_lead: {
+        Args: {
+          p_ad_id: string
+          p_ad_name: string
+          p_adset_id: string
+          p_adset_name: string
+          p_campaign_id: string
+          p_campaign_name: string
+          p_company_id: string
+          p_email: string
+          p_email_normalized: string
+          p_field_data: Json
+          p_form_id: string
+          p_is_organic: boolean
+          p_meta_created_at: string
+          p_meta_lead_id: string
+          p_name: string
+          p_ownership: string
+          p_page_id: string
+          p_phone: string
+          p_phone_e164: string
+          p_platform: string
+          p_state_code: string
+          p_submitted_address: string
+          p_zip: string
+        }
+        Returns: {
+          form_lead_id: string
+          is_new: boolean
+          lead_id: string
+        }[]
+      }
       is_assigned_jobnimbus_rep: {
         Args: { p_company_id: string; p_sales_rep_jnid: string }
         Returns: boolean
@@ -8779,6 +9082,26 @@ export type Database = {
         Args: { p_company_id: string; p_email: string; p_phone: string }
         Returns: Record<string, unknown>
       }
+      meta_seed_audience_rows: {
+        Args: {
+          p_after_jnid: string
+          p_company_id: string
+          p_limit: number
+          p_months: number
+          p_quoted_floor_value: number
+        }
+        Returns: {
+          best_stage: string
+          contact_jnid: string
+          email_normalized: string
+          first_name: string
+          last_name: string
+          lookalike_value: number
+          phone_normalized: string
+          state_text: string
+          zip: string
+        }[]
+      }
       normalize_property_address: {
         Args: { p_address: string }
         Returns: string
@@ -8794,6 +9117,10 @@ export type Database = {
       platform_health: { Args: never; Returns: Json }
       prune_booking_attempts: { Args: never; Returns: number }
       purge_expired_click_ids: { Args: { p_now: string }; Returns: Json }
+      queue_meta_crm_outcomes: {
+        Args: { p_company_id: string; p_observed_at: string }
+        Returns: number
+      }
       queue_setter_template_sms: {
         Args: {
           p_claim_token: string
