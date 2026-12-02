@@ -1,6 +1,6 @@
 # All Season Solar — robots.txt
 # This site is kept out of search results with an X-Robots-Tag: noindex
-# header (see next.config.ts); allseasonsolar.net is the canonical site.
+# header (see next.config.ts); the main AllSeason Solar site is canonical.
 # Crawling stays allowed so search engines can see that header.
 
 User-agent: *
