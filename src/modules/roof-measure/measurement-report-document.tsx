@@ -22,12 +22,15 @@ export type MeasurementReportDocumentProps = {
   savedLengthsFt: Partial<Record<RoofEdgeKind, number>> | null;
   sourceLabel: string;
   model: MeasurementReportModel;
+  /** Set for an auto draft nobody has reviewed; printed across the top of each page. */
+  draftNotice?: string | null;
 };
 
 const COLORS = {ink: "#182019", muted: "#667068", line: "#D9DED9", panel: "#F3F5F2", tint: "#1D5FA8"};
 
 const styles = StyleSheet.create({
   page: {paddingTop: 32, paddingBottom: 44, paddingHorizontal: 36, fontSize: 9, color: COLORS.ink, fontFamily: "Helvetica"},
+  draft: {borderWidth: 1, borderColor: "#B45309", backgroundColor: "#FEF3C7", color: "#78350F", padding: 6, marginBottom: 8, fontSize: 8.5, fontFamily: "Helvetica-Bold"},
   header: {flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: COLORS.line, paddingBottom: 8},
   company: {fontSize: 9, color: COLORS.muted},
   title: {fontSize: 16, fontFamily: "Helvetica-Bold", marginTop: 2},
@@ -73,6 +76,7 @@ export function MeasurementReportDocument(props: MeasurementReportDocumentProps)
   return (
     <Document title={`Roof measurement · ${props.address}`} author={props.companyName}>
       <Page size="LETTER" style={styles.page}>
+        {props.draftNotice ? <Text style={styles.draft}>{props.draftNotice}</Text> : null}
         <View style={styles.header}>
           <View>
             <Text style={styles.company}>{props.companyName}</Text>
@@ -171,6 +175,7 @@ export function MeasurementReportDocument(props: MeasurementReportDocumentProps)
       </Page>
 
       <Page size="LETTER" style={styles.page}>
+        {props.draftNotice ? <Text style={styles.draft}>{props.draftNotice}</Text> : null}
         <View style={styles.header}>
           <View>
             <Text style={styles.company}>{props.companyName}</Text>

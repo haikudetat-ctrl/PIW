@@ -47,6 +47,7 @@ import {
 } from "@/inngest/functions/virtual-consultation-worker";
 
 import {approvedSmsWorker} from "@/inngest/functions/approved-sms-worker";
+import { roofAutoDraftSweeper } from "@/inngest/functions/roof-auto-draft-sweeper";
 import { onlyWhen, scheduleGates, withoutSchedulesOnPreview } from "@/inngest/schedule-gates";
 
 export const maxDuration = 300;
@@ -100,5 +101,6 @@ export const { GET, POST, PUT } = serve({
     ...onlyWhen(scheduleGates.approvedBookingSms(environment), approvedSmsWorker),
     ...onlyWhen(scheduleGates.metaInstantFormSync(environment), metaInstantFormSync),
     ...onlyWhen(scheduleGates.metaSeedAudienceSync(environment), metaSeedAudienceSync),
+    ...onlyWhen(scheduleGates.roofAutoDrafts(environment), roofAutoDraftSweeper),
   ]),
 });

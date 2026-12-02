@@ -47,6 +47,9 @@ export const scheduleGates = {
     || isTrue(environment.META_CRM_EVENTS_ENABLED),
   metaSeedAudienceSync: (environment: Environment) =>
     isTrue(environment.META_SEED_AUDIENCE_SYNC_ENABLED),
+  // readAutoDraftConfig returns "disabled" unless this flag is "true".
+  roofAutoDrafts: (environment: Environment) =>
+    isTrue(environment.ROOF_AUTO_DRAFTS_ENABLED),
 };
 
 export function onlyWhen<T>(enabled: boolean, inngestFunction: T): T[] {
