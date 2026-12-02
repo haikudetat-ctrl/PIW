@@ -8,7 +8,7 @@ import {createServerClient} from "@/lib/supabase/server";
 import {MeasurementReportDocument, type MeasurementReportDocumentProps} from "@/modules/roof-measure/measurement-report-document";
 import {buildMeasurementReportModel} from "@/modules/roof-measure/measurement-report";
 import {NJ_IMAGERY_LABELS} from "@/modules/roof-measure/nj-ortho";
-import {jobLabel, measuredInputSchema, savedDrawingSchema} from "@/modules/roof-measure/saved-drawing";
+import {jobLabel, measuredInputSchema, savedDrawingSchema, unreviewedDraftNotice} from "@/modules/roof-measure/saved-drawing";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -31,7 +31,7 @@ export async function GET(_request: Request, ctx: {params: Promise<{measurementI
 
   const {data: row} = await supabase
     .from("roof_measurements")
-    .select("id, company_id, address, latitude, longitude, job_jnid, solar_imagery_date, drawing, measured, stories, waste_percent, squares, lengths_ft, updated_at")
+    .select("id, company_id, address, latitude, longitude, job_jnid, solar_imagery_date, drawing, measured, stories, waste_percent, squares, lengths_ft, updated_at, origin, reviewed_at")
     .eq("id", measurementId)
     .maybeSingle();
   if (!row) return NextResponse.json({error: "not found"}, {status: 404});
@@ -58,7 +58,10 @@ export async function GET(_request: Request, ctx: {params: Promise<{measurementI
     wastePercent: row.waste_percent === null ? null : Number(row.waste_percent),
     savedSquares: Number(row.squares),
     savedLengthsFt: savedLengths(row.lengths_ft),
-    sourceLabel: measured?.success && measured.data.totalSqft !== null ? `Squares from ${measured.data.source || "a measured report"}` : "Measured in Rake",
+    sourceLabel: measured?.success && measured.data.totalSqft !== null
+      ? `Squares from ${measured.data.source || "a measured report"}`
+      : row.origin === "auto" ? "Drawn automatically in Rake" : "Measured in Rake",
+    draftNotice: unreviewedDraftNotice({origin: row.origin, reviewed: row.reviewed_at !== null}),
     model: buildMeasurementReportModel(origin, drawing.data),
   };
   const pdf = await renderToBuffer(createElement(MeasurementReportDocument, props) as Parameters<typeof renderToBuffer>[0]);

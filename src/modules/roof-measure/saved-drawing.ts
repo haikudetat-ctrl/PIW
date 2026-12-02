@@ -65,7 +65,14 @@ export type SavedMeasurementSummary = {
   jobJnid: string | null;
   jobLabel: string | null;
   updatedAt: string;
+  /** "auto" for drawings the lead worker made; absent means staff. */
+  origin?: "staff" | "auto";
+  /** False only for auto drafts nobody has saved yet. */
+  reviewed?: boolean;
 };
+
+/** Which saved drawings to list on the measuring page. */
+export type SavedListFilter = "all" | "to_review";
 
 export type SavedMeasurement = SavedMeasurementSummary & {
   latitude: number;
@@ -75,7 +82,18 @@ export type SavedMeasurement = SavedMeasurementSummary & {
   measured: z.infer<typeof measuredInputSchema> | null;
   stories: "one" | "two" | "three_plus" | "unknown" | null;
   wastePercent: number | null;
+  /** What the auto-draft worker asked a reviewer to check first. */
+  reviewFlags?: string[];
 };
+
+export const reviewFlagsSchema = z.array(z.string().max(300)).max(20);
+
+/** Banner text for an auto draft nobody has reviewed yet, or null. */
+export function unreviewedDraftNotice(input: {origin?: string | null; reviewed?: boolean | null}) {
+  return input.origin === "auto" && !input.reviewed
+    ? "Auto draft, not reviewed. Rake drew this from the lead's address and no one has checked it yet. Don't quote from it until staff have checked it on the measuring page."
+    : null;
+}
 
 export type JobOption = {jnid: string; label: string};
 

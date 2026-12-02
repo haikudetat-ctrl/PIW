@@ -5,9 +5,11 @@ import {createServerClient} from "@/lib/supabase/server";
 import {
   jobLabel,
   measuredInputSchema,
+  reviewFlagsSchema,
   saveRoofMeasurementInputSchema,
   savedDrawingSchema,
   type JobOption,
+  type SavedListFilter,
   type SavedMeasurement,
   type SavedMeasurementSummary,
 } from "@/modules/roof-measure/saved-drawing";
@@ -71,14 +73,18 @@ async function jobLabels(supabase: NonNullable<Awaited<ReturnType<typeof signedI
   return new Map((data ?? []).map((job) => [job.jnid, jobLabel(job)]));
 }
 
-export async function listRoofMeasurements(): Promise<Result<SavedMeasurementSummary[]>> {
+export async function listRoofMeasurements(filter: SavedListFilter = "all"): Promise<Result<SavedMeasurementSummary[]>> {
   const supabase = await signedIn();
   if (!supabase) return {ok: false, error: "Sign in again to see saved drawings."};
-  const {data, error} = await supabase
+  let query = supabase
     .from("roof_measurements")
-    .select("id, address, squares, job_jnid, updated_at")
-    .order("updated_at", {ascending: false})
-    .limit(25);
+    .select("id, address, squares, job_jnid, updated_at, origin, reviewed_at");
+  // Auto drafts arrive with every lead, so the default list keeps to
+  // drawings people made or reviewed; "to_review" is the auto-draft queue.
+  query = filter === "to_review"
+    ? query.eq("origin", "auto").is("reviewed_at", null).order("created_at", {ascending: false})
+    : query.or("origin.eq.staff,reviewed_at.not.is.null").order("updated_at", {ascending: false});
+  const {data, error} = await query.limit(25);
   if (error) return failure(error, "Saved drawings couldn't be loaded.");
   const labels = await jobLabels(supabase, [...new Set(data.map((row) => row.job_jnid).filter((v): v is string => Boolean(v)))]);
   return {
@@ -90,6 +96,8 @@ export async function listRoofMeasurements(): Promise<Result<SavedMeasurementSum
       jobJnid: row.job_jnid,
       jobLabel: row.job_jnid ? labels.get(row.job_jnid) ?? null : null,
       updatedAt: row.updated_at,
+      origin: row.origin === "auto" ? "auto" as const : "staff" as const,
+      reviewed: row.origin !== "auto" || row.reviewed_at !== null,
     })),
   };
 }
@@ -99,7 +107,7 @@ export async function getRoofMeasurement(id: string): Promise<Result<SavedMeasur
   if (!supabase) return {ok: false, error: "Sign in again to open saved drawings."};
   const {data, error} = await supabase
     .from("roof_measurements")
-    .select("id, address, latitude, longitude, squares, job_jnid, updated_at, solar_response, drawing, measured, stories, waste_percent")
+    .select("id, address, latitude, longitude, squares, job_jnid, updated_at, solar_response, drawing, measured, stories, waste_percent, origin, reviewed_at, review_flags")
     .eq("id", id)
     .maybeSingle();
   if (error) return failure(error, "That drawing couldn't be opened.");
@@ -126,6 +134,9 @@ export async function getRoofMeasurement(id: string): Promise<Result<SavedMeasur
       measured: measured?.success ? measured.data : null,
       stories: (data.stories as SavedMeasurement["stories"]) ?? null,
       wastePercent: data.waste_percent === null ? null : Number(data.waste_percent),
+      origin: data.origin === "auto" ? "auto" : "staff",
+      reviewed: data.origin !== "auto" || data.reviewed_at !== null,
+      reviewFlags: reviewFlagsSchema.safeParse(data.review_flags).data ?? [],
     },
   };
 }

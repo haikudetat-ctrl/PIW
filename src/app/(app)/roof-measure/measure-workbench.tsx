@@ -35,8 +35,10 @@ import {
 import {initialMeasureState, measureReducer, snapCorner, type MeasureAction} from "@/modules/roof-measure/measure-state";
 import {
   SAVED_DRAWING_VERSION,
+  unreviewedDraftNotice,
   type JobOption,
   type SavedMeasurement,
+  type SavedListFilter,
   type SavedMeasurementSummary,
 } from "@/modules/roof-measure/saved-drawing";
 import {RoofPlaneMap} from "./roof-plane-map-loader";
@@ -78,7 +80,7 @@ type ActionResult<T> = {ok: true; value: T} | {ok: false; error: string};
 
 export type MeasureStorage = {
   save: (input: unknown) => Promise<ActionResult<{id: string}>>;
-  list: () => Promise<ActionResult<SavedMeasurementSummary[]>>;
+  list: (filter?: SavedListFilter) => Promise<ActionResult<SavedMeasurementSummary[]>>;
   searchJobs: (query: string) => Promise<ActionResult<JobOption[]>>;
 };
 
@@ -114,6 +116,7 @@ export function MeasureWorkbench({fetchLookup = defaultFetchLookup, sandboxLinks
   );
   const [saveState, setSaveState] = useState<{status: "idle" | "saving" | "saved" | "error"; message?: string}>({status: "idle"});
   const [savedList, setSavedList] = useState<SavedMeasurementSummary[] | null>(null);
+  const draftNotice = initialSaved ? unreviewedDraftNotice(initialSaved) : null;
 
   const origin = state.origin;
   const edges = useMemo(
@@ -238,6 +241,18 @@ export function MeasureWorkbench({fetchLookup = defaultFetchLookup, sandboxLinks
         </div>
         {sandboxLinks ? <Link href="/roof-estimate/dev-assessment" className="text-xs font-semibold text-slate-600 underline">Back to assessment sandbox</Link> : null}
       </header>
+
+      {draftNotice && saveState.status !== "saved" ? (
+        <div role="note" className="border-b border-amber-300 bg-amber-50 px-5 py-2 text-xs text-amber-900">
+          <p className="font-semibold">{draftNotice}</p>
+          <p>Check it against the aerial and fix what's wrong; saving it marks it reviewed.</p>
+          {initialSaved?.reviewFlags?.length ? (
+            <ul className="mt-1 list-disc pl-4">
+              {initialSaved.reviewFlags.map((flag) => <li key={flag}>{flag}</li>)}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
 
       <form onSubmit={runLookup} className="flex flex-wrap items-end gap-2 border-b border-slate-200 bg-white px-5 py-3">
         <label className="grid min-w-72 flex-1 gap-1 text-xs font-semibold text-slate-600">
@@ -589,12 +604,21 @@ export function MeasureWorkbench({fetchLookup = defaultFetchLookup, sandboxLinks
                   </button>
                   <ToolButton
                     onClick={async () => {
-                      const result = await storage.list();
+                      const result = await storage.list("all");
                       setSavedList(result.ok ? result.value : []);
                       if (!result.ok) setSaveState({status: "error", message: result.error});
                     }}
                   >
                     Saved drawings
+                  </ToolButton>
+                  <ToolButton
+                    onClick={async () => {
+                      const result = await storage.list("to_review");
+                      setSavedList(result.ok ? result.value : []);
+                      if (!result.ok) setSaveState({status: "error", message: result.error});
+                    }}
+                  >
+                    Auto drafts to review
                   </ToolButton>
                   {savedId ? (
                     <a
@@ -617,6 +641,7 @@ export function MeasureWorkbench({fetchLookup = defaultFetchLookup, sandboxLinks
                       <li key={item.id}>
                         <a href={`/roof-measure?m=${item.id}`} className="underline">{item.address}</a>
                         {` · ${num(item.squares)} sq`}{item.jobLabel ? ` · ${item.jobLabel}` : ""}
+                        {item.origin === "auto" && !item.reviewed ? <span className="ml-1 rounded bg-amber-100 px-1 text-amber-900">auto draft, not reviewed</span> : null}
                       </li>
                     ))}
                   </ul>
