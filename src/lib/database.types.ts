@@ -6271,6 +6271,105 @@ export type Database = {
           },
         ]
       }
+      roof_auto_drafts: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          attempts: number
+          claimed_at: string | null
+          company_id: string
+          created_at: string
+          engine: string | null
+          error_category: string | null
+          first_attempt_at: string | null
+          id: string
+          lead_id: string | null
+          leadconduit_event_id: string | null
+          next_attempt_at: string
+          roof_measurement_id: string | null
+          source: string
+          source_lead_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          attempts?: number
+          claimed_at?: string | null
+          company_id: string
+          created_at?: string
+          engine?: string | null
+          error_category?: string | null
+          first_attempt_at?: string | null
+          id?: string
+          lead_id?: string | null
+          leadconduit_event_id?: string | null
+          next_attempt_at?: string
+          roof_measurement_id?: string | null
+          source: string
+          source_lead_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          attempts?: number
+          claimed_at?: string | null
+          company_id?: string
+          created_at?: string
+          engine?: string | null
+          error_category?: string | null
+          first_attempt_at?: string | null
+          id?: string
+          lead_id?: string | null
+          leadconduit_event_id?: string | null
+          next_attempt_at?: string
+          roof_measurement_id?: string | null
+          source?: string
+          source_lead_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roof_auto_drafts_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "admin_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_lead_fkey"
+            columns: ["company_id", "lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["company_id", "id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_leadconduit_event_id_fkey"
+            columns: ["leadconduit_event_id"]
+            isOneToOne: false
+            referencedRelation: "leadconduit_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_roof_measurement_id_fkey"
+            columns: ["roof_measurement_id"]
+            isOneToOne: false
+            referencedRelation: "roof_measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roof_estimate_packages: {
         Row: {
           calculated_at: string
@@ -6548,82 +6647,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["company_id", "id"]
-          },
-        ]
-      }
-      roof_auto_drafts: {
-        Row: {
-          attempts: number
-          claimed_at: string | null
-          company_id: string
-          created_at: string
-          engine: string | null
-          error_category: string | null
-          first_attempt_at: string | null
-          id: string
-          leadconduit_event_id: string | null
-          next_attempt_at: string
-          roof_measurement_id: string | null
-          source: string
-          source_lead_id: string
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          attempts?: number
-          claimed_at?: string | null
-          company_id: string
-          created_at?: string
-          engine?: string | null
-          error_category?: string | null
-          first_attempt_at?: string | null
-          id?: string
-          leadconduit_event_id?: string | null
-          next_attempt_at?: string
-          roof_measurement_id?: string | null
-          source: string
-          source_lead_id: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          attempts?: number
-          claimed_at?: string | null
-          company_id?: string
-          created_at?: string
-          engine?: string | null
-          error_category?: string | null
-          first_attempt_at?: string | null
-          id?: string
-          leadconduit_event_id?: string | null
-          next_attempt_at?: string
-          roof_measurement_id?: string | null
-          source?: string
-          source_lead_id?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "roof_auto_drafts_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "roof_auto_drafts_leadconduit_event_id_fkey"
-            columns: ["leadconduit_event_id"]
-            isOneToOne: false
-            referencedRelation: "leadconduit_events"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "roof_auto_drafts_roof_measurement_id_fkey"
-            columns: ["roof_measurement_id"]
-            isOneToOne: false
-            referencedRelation: "roof_measurements"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -8279,6 +8302,10 @@ export type Database = {
           state: string
         }[]
       }
+      accept_roof_auto_draft_lead: {
+        Args: { p_draft_id: string }
+        Returns: string
+      }
       acknowledge_roof_assessment_result_view: {
         Args: {
           p_advertising_granted: boolean
@@ -8570,6 +8597,15 @@ export type Database = {
           side_effects_applied: boolean
         }[]
       }
+      claim_roof_auto_drafts: {
+        Args: { p_company_id: string; p_daily_limit: number; p_limit: number }
+        Returns: {
+          address: string
+          attempts: number
+          id: string
+          source_lead_id: string
+        }[]
+      }
       claim_setter_callback_alerts: {
         Args: { p_company_id: string }
         Returns: {
@@ -8807,6 +8843,10 @@ export type Database = {
       enqueue_google_ads_conversions: {
         Args: { p_company_id: string; p_now: string }
         Returns: Json
+      }
+      enqueue_leadconduit_roof_auto_drafts: {
+        Args: { p_company_id: string; p_limit?: number; p_since: string }
+        Returns: number
       }
       enqueue_roof_assessment_quote_pipeline_event: {
         Args: { p_attempt_id: string }
@@ -9151,6 +9191,10 @@ export type Database = {
       platform_health: { Args: never; Returns: Json }
       prune_booking_attempts: { Args: never; Returns: number }
       purge_expired_click_ids: { Args: { p_now: string }; Returns: Json }
+      purge_roof_auto_drafts: {
+        Args: { p_company_id: string }
+        Returns: number
+      }
       queue_meta_crm_outcomes: {
         Args: { p_company_id: string; p_observed_at: string }
         Returns: number
@@ -9405,34 +9449,6 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      claim_roof_auto_drafts: {
-        Args: { p_company_id: string; p_daily_limit: number; p_limit: number }
-        Returns: {
-          address: string
-          attempts: number
-          id: string
-          source_lead_id: string
-        }[]
-      }
-      enqueue_leadconduit_roof_auto_drafts: {
-        Args: { p_company_id: string; p_limit?: number; p_since: string }
-        Returns: number
-      }
-      purge_roof_auto_drafts: {
-        Args: { p_company_id: string }
-        Returns: number
-      }
-      settle_roof_auto_draft: {
-        Args: {
-          p_engine?: string
-          p_error_category?: string
-          p_id: string
-          p_measurement?: Json
-          p_retry_after?: unknown
-          p_status: string
-        }
-        Returns: string
-      }
       reserve_provider_usage: {
         Args: { p_api_name: string; p_limit: number; p_period_start: string }
         Returns: {
@@ -9664,6 +9680,17 @@ export type Database = {
           p_sid: string
           p_status: string
           p_token: string
+        }
+        Returns: string
+      }
+      settle_roof_auto_draft: {
+        Args: {
+          p_engine?: string
+          p_error_category?: string
+          p_id: string
+          p_measurement?: Json
+          p_retry_after?: string
+          p_status: string
         }
         Returns: string
       }

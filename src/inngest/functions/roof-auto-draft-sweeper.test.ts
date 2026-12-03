@@ -57,4 +57,26 @@ describe("runAutoDraftBatch", () => {
     expect(repo.settle).toHaveBeenCalledTimes(3);
     expect(repo.settle).toHaveBeenCalledWith(expect.objectContaining({id: "error", status: "queued", errorCategory: "provider_error"}));
   });
+
+  test("a draft that can't be saved is marked failed and the batch carries on", async () => {
+    const repo = repository([draft({id: "bad"}), draft({id: "next", address: null})]);
+    repo.settle.mockImplementationOnce(async () => {
+      throw new Error("Roof auto-draft settle failed: 23514 check violation");
+    });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const result = await runAutoDraftBatch({config, repository: repo, deps});
+    errors.mockRestore();
+    expect(result.counts).toEqual({failed: 1, not_found: 1});
+    expect(repo.settle).toHaveBeenCalledWith(expect.objectContaining({id: "bad", status: "failed", errorCategory: "save_failed"}));
+    expect(repo.settle).toHaveBeenCalledWith(expect.objectContaining({id: "next", status: "not_found"}));
+  });
+
+  test("a draft claimed more than three times is failed without drawing it again", async () => {
+    const geocode = vi.fn();
+    const repo = repository([draft({id: "stuck", address: "1 Main St, Haddon Township, NJ 08108", attempts: 4})]);
+    const result = await runAutoDraftBatch({config, repository: repo, deps: {...deps, geocode}});
+    expect(result.counts).toEqual({failed: 1});
+    expect(geocode).not.toHaveBeenCalled();
+    expect(repo.settle).toHaveBeenCalledWith(expect.objectContaining({id: "stuck", status: "failed", errorCategory: "save_failed"}));
+  });
 });

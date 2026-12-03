@@ -105,4 +105,18 @@ describe("draftRoofFromAddress", () => {
     );
     expect(outcome.status === "drafted" && outcome.measurement.reviewFlags.join(" ")).toMatch(/60 m from the address point/);
   });
+
+  test("leaves out a main pitch steeper than the table takes", async () => {
+    const steep = gable();
+    const seventyDegrees = 70; // about 33/12
+    steep.solarPotential.roofSegmentStats.forEach((segment) => (segment.pitchDegrees = seventyDegrees));
+    const outcome = await draftRoofFromAddress(
+      deps({fetchSolar: vi.fn(async () => ({status: "success" as const, raw: steep}))}),
+      "132 Windsor Ave, Haddon Township, NJ 08108",
+    );
+    expect(outcome.status).toBe("drafted");
+    if (outcome.status !== "drafted") return;
+    expect(outcome.measurement.predominantPitchRise).toBeNull();
+    expect(outcome.measurement.reviewFlags.join(" ")).toMatch(/steeper than 30\/12/);
+  });
 });
