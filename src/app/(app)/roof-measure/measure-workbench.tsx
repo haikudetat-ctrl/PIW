@@ -245,7 +245,7 @@ export function MeasureWorkbench({fetchLookup = defaultFetchLookup, sandboxLinks
       {draftNotice && saveState.status !== "saved" ? (
         <div role="note" className="border-b border-amber-300 bg-amber-50 px-5 py-2 text-xs text-amber-900">
           <p className="font-semibold">{draftNotice}</p>
-          <p>Check it against the aerial and fix what's wrong; saving it marks it reviewed.</p>
+          <p>{"Check it against the aerial and fix what's wrong; saving it marks it reviewed."}</p>
           {initialSaved?.reviewFlags?.length ? (
             <ul className="mt-1 list-disc pl-4">
               {initialSaved.reviewFlags.map((flag) => <li key={flag}>{flag}</li>)}
