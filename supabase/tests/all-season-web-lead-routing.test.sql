@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
 insert into public.companies (id, name)
 values ('a2000000-0000-4000-8000-000000000001', 'All Season web routing test');
@@ -23,11 +23,14 @@ cross join lateral public.submit_all_season_web_lead(
 select results_eq(
   $$select lead.interest, delivery.destination, delivery.source_label
     from routed_web_leads lead join public.lead_distribution_deliveries delivery
-      on delivery.lead_id = lead.lead_id order by lead.interest$$,
+      on delivery.lead_id = lead.lead_id order by lead.interest, delivery.destination$$,
   $$values ('both', 'activeprospect_web', 'Web Solar'),
+           ('both', 'internal_email', 'Web Solar'),
            ('roofing', 'activeprospect_web', 'Web Roofing'),
-           ('solar', 'activeprospect_web', 'Web Solar')$$,
-  'each web lead has exactly one destination and the expected source label'
+           ('roofing', 'internal_email', 'Web Roofing'),
+           ('solar', 'activeprospect_web', 'Web Solar'),
+           ('solar', 'internal_email', 'Web Solar')$$,
+  'each web lead goes to LeadConduit and to the Roofing Leads inbox with the expected source label'
 );
 
 select is(
@@ -41,9 +44,10 @@ select is(
 );
 
 select results_eq(
-  $$select source_label from public.lead_distribution_deliveries
-    where lead_id = (select lead_id from routed_web_leads where interest = 'solar')$$,
-  $$values ('Web Solar')$$,
+  $$select destination, source_label from public.lead_distribution_deliveries
+    where lead_id = (select lead_id from routed_web_leads where interest = 'solar')
+    order by destination$$,
+  $$values ('activeprospect_web', 'Web Solar'), ('internal_email', 'Web Solar')$$,
   'retry does not duplicate or reroute the original delivery'
 );
 
@@ -57,8 +61,16 @@ select * from public.submit_all_season_lead(
 
 select is(
   (select count(*) from public.lead_distribution_deliveries
-    where lead_id = (select lead_id from legacy_web_lead)),
+    where lead_id = (select lead_id from legacy_web_lead)
+      and destination = 'activeprospect_web'),
   0::bigint, 'legacy intake remains outside the new web distribution route'
+);
+
+select is(
+  (select count(*) from public.lead_distribution_deliveries
+    where lead_id = (select lead_id from legacy_web_lead)
+      and destination = 'internal_email'),
+  1::bigint, 'legacy intake still emails the Roofing Leads inbox'
 );
 
 select function_privs_are(

@@ -20,6 +20,18 @@ The canonical campaign URLs may also send `Meta70` or `Meta30` directly as
 `utm_campaign`. Accepted `utm_source` values are `meta`, `facebook`, and
 `instagram`. Other traffic is not distributed by this workflow.
 
+## Every lead emails the Roofing Leads inbox
+
+Since 2026-12-03 every new, non-test lead in PIW, whatever its source, queues
+an `internal_email` delivery to `roofingleads@allseason.solar` through the
+`leads_queue_internal_email` trigger (migration
+`20261203180000_email_every_lead.sql`). Website leads are sent at once by the
+intake route; other sources go out on the five-minute recovery sweep. Leads
+submitted more than two days before they reach PIW (for example the Meta
+instant form import's first 90-day backfill) are not emailed. The subject
+carries the source label: `Meta70`, `Meta30`, `Web Solar`, `Web Roofing`,
+`Roof Estimate`, `Meta Form` or `Lead`.
+
 ## Architecture and safety
 
 - `public.pipeline_runs` transactionally creates two rows in
