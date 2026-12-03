@@ -22,6 +22,8 @@ import {
 import { formatSyncAge } from "@/modules/jobs/job-detail";
 import { jobStageTotals, jobnimbusPipelineSchema } from "@/modules/leads/jobnimbus-pipeline";
 import { OPEN_STAGES, formatCompactCurrency } from "@/modules/leads/pipeline-view";
+import { DashboardTabs, parseDashboardTab } from "./dashboard-tabs";
+import { RoofReviewList, countUnreviewedAutoDrafts, loadRoofReview } from "./roof-review-tab";
 
 const RESPOND_NOW_LIMIT = 6;
 const STUCK_THRESHOLD_MINUTES = 15;
@@ -63,9 +65,29 @@ function TaskRow({ task, now, tone }: { task: DayTask; now: Date; tone: "danger"
   );
 }
 
-export default async function MyDayPage() {
+export default async function MyDayPage({
+  searchParams,
+}: { searchParams?: Promise<{ tab?: string | string[] }> } = {}) {
   const supabase = await createServerClient();
   const now = new Date();
+  const tab = parseDashboardTab((await searchParams)?.tab);
+  if (tab === "roof-review") {
+    const [{ data: accessData }, review] = await Promise.all([supabase.rpc("get_my_access"), loadRoofReview(supabase)]);
+    const firstName = parseMyAccess(accessData)?.displayName?.split(/\s+/)[0] ?? null;
+    return (
+      <main className="flex flex-col gap-6">
+        <div>
+          <p className="text-sm text-ink-subtle">{formatToday(now)}</p>
+          <h1 className="text-[28px] font-bold tracking-tight text-ink">
+            {greeting(now)}
+            {firstName ? `, ${firstName}` : ""}
+          </h1>
+        </div>
+        <DashboardTabs active="roof-review" roofReviewCount={review.total} />
+        <RoofReviewList rows={review.rows} total={review.total} now={now} />
+      </main>
+    );
+  }
   const monthStart = startOfMonth(now);
   const soldSince = new Date(Math.min(monthStart.getTime(), now.getTime() - 30 * DAY_MS));
   const weekAgo = new Date(now.getTime() - 7 * DAY_MS).toISOString();
@@ -86,6 +108,7 @@ export default async function MyDayPage() {
     { count: stuckCount },
     { data: latestSync },
     { data: replies },
+    { count: roofReviewCount },
   ] = await Promise.all([
     supabase.rpc("get_my_access"),
     supabase
@@ -140,6 +163,7 @@ export default async function MyDayPage() {
       .is("read_at", null)
       .order("created_at", { ascending: false })
       .limit(5),
+    countUnreviewedAutoDrafts(supabase),
   ]);
 
   // Second round: details for the rows found above.
@@ -252,6 +276,8 @@ export default async function MyDayPage() {
           {syncedAt ? `JobNimbus synced ${formatSyncAge(syncedAt, now)}` : "JobNimbus not synced yet"}
         </p>
       </div>
+
+      <DashboardTabs active="today" roofReviewCount={roofReviewCount ?? 0} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile

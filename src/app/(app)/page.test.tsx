@@ -134,3 +134,49 @@ test("My day shows who to call, what is due and what sold", async () => {
   // Test and verification leads stay off the home screen.
   expect(leadFilters).toContainEqual(["is_test", false]);
 });
+
+test("the Today tab links to roofs waiting for review", async () => {
+  counts.set("roof_measurements", 12);
+  render(await MyDayPage({ searchParams: Promise.resolve({}) }));
+
+  const tabs = screen.getByRole("navigation", { name: "Dashboard" });
+  expect(within(tabs).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+  expect(within(tabs).getByRole("link", { name: "Roof review 12" })).toHaveAttribute("href", "/?tab=roof-review");
+});
+
+test("the Roof review tab lists unreviewed auto drafts, newest first", async () => {
+  counts.set("roof_measurements", 2);
+  tables.set("roof_measurements", [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      address: "132 Windsor Ave, Haddon Township, NJ 08108, USA",
+      squares: 15.53,
+      predominant_pitch_rise: 6,
+      review_flags: ["2 edges need a kind checked."],
+      created_at: "2026-10-13T10:30:00.000Z",
+    },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      address: "4 Main St, Haddon Township, NJ 08108, USA",
+      squares: 21,
+      predominant_pitch_rise: null,
+      review_flags: [],
+      created_at: "2026-10-12T10:30:00.000Z",
+    },
+  ]);
+  render(await MyDayPage({ searchParams: Promise.resolve({ tab: "roof-review" }) }));
+
+  const tabs = screen.getByRole("navigation", { name: "Dashboard" });
+  expect(within(tabs).getByRole("link", { name: "Roof review 2" })).toHaveAttribute("aria-current", "page");
+  const review = screen.getByRole("region", { name: /Roofs to review/ });
+  expect(within(review).getByRole("link", { name: "132 Windsor Ave, Haddon Township, NJ 08108, USA" })).toHaveAttribute(
+    "href",
+    "/roof-measure?m=11111111-1111-4111-8111-111111111111",
+  );
+  expect(within(review).getByText("15.5 sq · 6/12 · 2 edges need a kind checked.")).toBeInTheDocument();
+  expect(within(review).getByText("1 to check")).toBeInTheDocument();
+  expect(within(review).getByText("21.0 sq")).toBeInTheDocument();
+  expect(within(review).getByText("2h")).toBeInTheDocument();
+  // The Today content stays off this tab.
+  expect(screen.queryByRole("region", { name: /Respond now/ })).not.toBeInTheDocument();
+});
