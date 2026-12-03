@@ -3478,7 +3478,7 @@ export type Database = {
           last_error: string | null
           lead_id: string
           outcome: string | null
-          pipeline_run_id: string
+          pipeline_run_id: string | null
           sent_at: string | null
           source_label: string
           status: string
@@ -3496,7 +3496,7 @@ export type Database = {
           last_error?: string | null
           lead_id: string
           outcome?: string | null
-          pipeline_run_id: string
+          pipeline_run_id?: string | null
           sent_at?: string | null
           source_label: string
           status?: string
@@ -3514,7 +3514,7 @@ export type Database = {
           last_error?: string | null
           lead_id?: string
           outcome?: string | null
-          pipeline_run_id?: string
+          pipeline_run_id?: string | null
           sent_at?: string | null
           source_label?: string
           status?: string
@@ -8702,7 +8702,7 @@ export type Database = {
           last_error: string | null
           lead_id: string
           outcome: string | null
-          pipeline_run_id: string
+          pipeline_run_id: string | null
           sent_at: string | null
           source_label: string
           status: string

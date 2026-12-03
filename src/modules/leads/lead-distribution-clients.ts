@@ -4,6 +4,7 @@ import {LEADCONDUIT_RECEIPT_FLOW_IDS} from "@/modules/access-route/leadconduit-c
 import {
   buildInternalLeadEmail,
   classifyLeadConduitResponse,
+  internalEmailOnlySources,
   toLeadConduitForm,
   type LeadConduitResult,
   type MetaDistributionLead,
@@ -59,6 +60,9 @@ export class LeadConduitSubmissionClient {
     source: LeadDistributionSource,
     target: LeadConduitSubmissionTarget = "primary",
   ): Promise<LeadConduitResult> {
+    if ((internalEmailOnlySources as readonly string[]).includes(source)) {
+      return {status: "permanent_failed", externalId: null, reason: "unexpected_leadconduit_source"};
+    }
     const isWebSource = source === "Web Solar" || source === "Web Roofing";
     const url = isWebSource ? this.webUrls?.[source] : LEADCONDUIT_SUBMISSION_URLS[target];
     if (!url) return {status: "permanent_failed", externalId: null, reason: "web_source_not_configured"};
@@ -96,9 +100,6 @@ export class ResendLeadNotificationClient {
   }
 
   async send(lead: MetaDistributionLead, source: LeadDistributionSource): Promise<LeadConduitResult> {
-    if (source === "Web Solar" || source === "Web Roofing") {
-      return {status: "permanent_failed", externalId: null, reason: "unexpected_email_source"};
-    }
     const email = buildInternalLeadEmail(
       lead,
       source,

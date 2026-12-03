@@ -8,7 +8,9 @@ import type {
 } from "./meta-lead-distribution";
 
 const destinations = ["activeprospect_existing", "activeprospect_secondary", "activeprospect_web", "internal_email"] as const;
-const sourceLabels = ["Meta70", "Meta30", "Web Solar", "Web Roofing"] as const;
+const sourceLabels = [
+  "Meta70", "Meta30", "Web Solar", "Web Roofing", "Roof Estimate", "Meta Form", "Lead",
+] as const;
 
 export type LeadDistributionDestination =
   | "activeprospect_existing"

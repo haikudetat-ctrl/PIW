@@ -133,4 +133,11 @@ describe("internal lead email", () => {
       ].join("\n"),
     });
   });
+
+  test("labels a website lead by where it came from", () => {
+    const email = buildInternalLeadEmail(lead, "Web Solar", "https://piw.example/leads/111");
+    expect(email.subject).toBe("[Web Solar] New lead — Alex Morgan");
+    expect(email.text.split("\n")[0]).toBe("New website solar lead");
+    expect(email.text).toContain("PIW lead: https://piw.example/leads/111");
+  });
 });
