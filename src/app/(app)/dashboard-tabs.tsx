@@ -1,17 +1,17 @@
 import Link from "next/link";
 
-export type DashboardTab = "today" | "roof-review";
+export type DashboardTab = "today" | "lead-review";
 
 export function parseDashboardTab(value: string | string[] | undefined): DashboardTab {
-  return value === "roof-review" ? "roof-review" : "today";
+  return value === "lead-review" ? "lead-review" : "today";
 }
 
-// Tabs under the home page header. "Roof review" is the queue of roofs drawn
-// automatically for ActiveProspect leads that nobody has checked yet.
-export function DashboardTabs({ active, roofReviewCount }: { active: DashboardTab; roofReviewCount: number }) {
+// Tabs under the home page header. "Lead review" is the queue of ActiveProspect
+// leads whose roofs were drawn automatically and that nobody has accepted yet.
+export function DashboardTabs({ active, leadReviewCount }: { active: DashboardTab; leadReviewCount: number }) {
   const tabs: Array<{ id: DashboardTab; label: string; href: string; count?: number }> = [
     { id: "today", label: "Today", href: "/" },
-    { id: "roof-review", label: "Roof review", href: "/?tab=roof-review", count: roofReviewCount },
+    { id: "lead-review", label: "Lead review", href: "/?tab=lead-review", count: leadReviewCount },
   ];
   return (
     <nav aria-label="Dashboard" className="flex gap-1 border-b border-border">

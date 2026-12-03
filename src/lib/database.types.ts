@@ -6553,6 +6553,8 @@ export type Database = {
       }
       roof_auto_drafts: {
         Row: {
+          accepted_at: string | null
+          accepted_by: string | null
           attempts: number
           claimed_at: string | null
           company_id: string
@@ -6561,6 +6563,7 @@ export type Database = {
           error_category: string | null
           first_attempt_at: string | null
           id: string
+          lead_id: string | null
           leadconduit_event_id: string | null
           next_attempt_at: string
           roof_measurement_id: string | null
@@ -6570,6 +6573,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
           attempts?: number
           claimed_at?: string | null
           company_id: string
@@ -6578,6 +6583,7 @@ export type Database = {
           error_category?: string | null
           first_attempt_at?: string | null
           id?: string
+          lead_id?: string | null
           leadconduit_event_id?: string | null
           next_attempt_at?: string
           roof_measurement_id?: string | null
@@ -6587,6 +6593,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
           attempts?: number
           claimed_at?: string | null
           company_id?: string
@@ -6595,6 +6603,7 @@ export type Database = {
           error_category?: string | null
           first_attempt_at?: string | null
           id?: string
+          lead_id?: string | null
           leadconduit_event_id?: string | null
           next_attempt_at?: string
           roof_measurement_id?: string | null
@@ -6605,11 +6614,25 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "roof_auto_drafts_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "admin_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "roof_auto_drafts_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_lead_fkey"
+            columns: ["company_id", "lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["company_id", "id"]
           },
           {
             foreignKeyName: "roof_auto_drafts_leadconduit_event_id_fkey"
@@ -8278,6 +8301,10 @@ export type Database = {
           receipt_id: string
           state: string
         }[]
+      }
+      accept_roof_auto_draft_lead: {
+        Args: { p_draft_id: string }
+        Returns: string
       }
       acknowledge_roof_assessment_result_view: {
         Args: {
