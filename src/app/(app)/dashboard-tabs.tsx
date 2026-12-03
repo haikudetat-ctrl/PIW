@@ -27,6 +27,7 @@ export function DashboardTabs({ active, leadReviewCount }: { active: DashboardTa
             }`}
           >
             {tab.label}
+            {tab.count ? " " : null}
             {tab.count ? (
               <span className="rounded-full bg-warning-bg px-1.5 text-xs font-semibold text-warning">
                 {tab.count.toLocaleString()}
