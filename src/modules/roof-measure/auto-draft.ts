@@ -61,6 +61,8 @@ export type AutoDraftOutcome =
 export const FAR_BUILDING_METERS = 25;
 /** Drawn squares this far from Solar's blended squares are worth a look. */
 const SQUARES_DISAGREE_PERCENT = 12;
+/** The steepest predominant pitch roof_measurements accepts. */
+const MAX_STORED_PITCH_RISE = 30;
 
 function tryParseSolar(raw: unknown): SolarDrawingInsight | null {
   try {
@@ -123,6 +125,11 @@ export async function draftRoofFromAddress(deps: AutoDraftDeps, submittedAddress
   }
   if (report.reviewEdgeCount > 0) flags.push(`${report.reviewEdgeCount} edge${report.reviewEdgeCount === 1 ? "" : "s"} need a kind checked.`);
   if (report.possibleWallPlaneIds.length > 0) flags.push("A very steep plane may be a wall.");
+  // roof_measurements only takes a predominant pitch of 0 to 30/12; anything
+  // steeper is a wall or a bad segment, so leave it blank for staff to set.
+  const pitchRise = report.predominantPitchRise;
+  const storedPitchRise = pitchRise !== null && Number.isInteger(pitchRise) && pitchRise >= 0 && pitchRise <= MAX_STORED_PITCH_RISE ? pitchRise : null;
+  if (pitchRise !== null && storedPitchRise === null) flags.push("The main roof pitch came out steeper than 30/12; set it by hand.");
   if (insight.imageryDate && insight.imageryDate < "2020-01-01") flags.push(`Solar imagery is from ${insight.imageryDate.slice(0, 4)}; the roof may have changed.`);
 
   return {
@@ -139,7 +146,7 @@ export async function draftRoofFromAddress(deps: AutoDraftDeps, submittedAddress
       wastePercent: report.suggestedWastePercent,
       totalSlopedSqft: report.totalSlopedSqft,
       squares: report.squares,
-      predominantPitchRise: report.predominantPitchRise,
+      predominantPitchRise: storedPitchRise,
       lengthsFt: report.lengthsFt,
       reviewFlags: flags,
     },

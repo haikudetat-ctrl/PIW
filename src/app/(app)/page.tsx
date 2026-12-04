@@ -7,6 +7,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { parseMyAccess } from "@/lib/auth/access";
 import { humanize } from "@/lib/format";
 import { createServerClient } from "@/lib/supabase/server";
+import { activityFor, loadLeadMasterActivity } from "@/modules/access-route/leadmaster-activity";
 import {
   buildRespondNow,
   formatDue,
@@ -22,6 +23,9 @@ import {
 import { formatSyncAge } from "@/modules/jobs/job-detail";
 import { jobStageTotals, jobnimbusPipelineSchema } from "@/modules/leads/jobnimbus-pipeline";
 import { OPEN_STAGES, formatCompactCurrency } from "@/modules/leads/pipeline-view";
+import { DashboardTabs, parseDashboardTab } from "./dashboard-tabs";
+import { LeadMasterMarker } from "./leadmaster-marker";
+import { LeadReviewList, countLeadsToReview, loadLeadReview } from "./roof-review-tab";
 
 const RESPOND_NOW_LIMIT = 6;
 const STUCK_THRESHOLD_MINUTES = 15;
@@ -63,9 +67,35 @@ function TaskRow({ task, now, tone }: { task: DayTask; now: Date; tone: "danger"
   );
 }
 
-export default async function MyDayPage() {
+export default async function MyDayPage({
+  searchParams,
+}: { searchParams?: Promise<{ tab?: string | string[]; notice?: string | string[] }> } = {}) {
   const supabase = await createServerClient();
   const now = new Date();
+  const params = (await searchParams) ?? {};
+  const tab = parseDashboardTab(params.tab);
+  if (tab === "lead-review") {
+    const [{ data: accessData }, review] = await Promise.all([supabase.rpc("get_my_access"), loadLeadReview(supabase)]);
+    const firstName = parseMyAccess(accessData)?.displayName?.split(/\s+/)[0] ?? null;
+    return (
+      <main className="flex flex-col gap-6">
+        <div>
+          <p className="text-sm text-ink-subtle">{formatToday(now)}</p>
+          <h1 className="text-[28px] font-bold tracking-tight text-ink">
+            {greeting(now)}
+            {firstName ? `, ${firstName}` : ""}
+          </h1>
+        </div>
+        <DashboardTabs active="lead-review" leadReviewCount={review.total} />
+        <LeadReviewList
+          rows={review.rows}
+          total={review.total}
+          now={now}
+          notice={typeof params.notice === "string" ? params.notice : null}
+        />
+      </main>
+    );
+  }
   const monthStart = startOfMonth(now);
   const soldSince = new Date(Math.min(monthStart.getTime(), now.getTime() - 30 * DAY_MS));
   const weekAgo = new Date(now.getTime() - 7 * DAY_MS).toISOString();
@@ -86,6 +116,7 @@ export default async function MyDayPage() {
     { count: stuckCount },
     { data: latestSync },
     { data: replies },
+    { count: leadReviewCount },
   ] = await Promise.all([
     supabase.rpc("get_my_access"),
     supabase
@@ -140,6 +171,7 @@ export default async function MyDayPage() {
       .is("read_at", null)
       .order("created_at", { ascending: false })
       .limit(5),
+    countLeadsToReview(supabase),
   ]);
 
   // Second round: details for the rows found above.
@@ -217,9 +249,13 @@ export default async function MyDayPage() {
     return job && event ? [{ job, soldAt: event.occurred_at }] : [];
   });
   const soldContactIds = recentlySold.flatMap(({ job }) => (job.primary_contact_jnid ? [job.primary_contact_jnid] : []));
-  const { data: soldContacts } = soldContactIds.length
-    ? await supabase.from("jn_contacts").select("jnid, display_name").in("jnid", soldContactIds)
-    : { data: [] };
+  const [{ data: soldContacts }, leadMaster] = await Promise.all([
+    soldContactIds.length
+      ? supabase.from("jn_contacts").select("jnid, display_name").in("jnid", soldContactIds)
+      : Promise.resolve({ data: [] as { jnid: string; display_name: string | null }[] }),
+    // Already in AllSeason's LeadMaster CRM? Matched by phone.
+    loadLeadMasterActivity(supabase, respondNow.map((item) => item.phone)),
+  ]);
   const soldNameById = new Map((soldContacts ?? []).map((contact) => [contact.jnid, contact.display_name]));
 
   const syncedAt = latestSync?.[0]?.projected_at ?? null;
@@ -252,6 +288,8 @@ export default async function MyDayPage() {
           {syncedAt ? `JobNimbus synced ${formatSyncAge(syncedAt, now)}` : "JobNimbus not synced yet"}
         </p>
       </div>
+
+      <DashboardTabs active="today" leadReviewCount={leadReviewCount ?? 0} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile
@@ -303,6 +341,7 @@ export default async function MyDayPage() {
                       {item.source === "jobnimbus" ? "JobNimbus · " : ""}
                       {item.detail}
                     </p>
+                    <LeadMasterMarker activity={activityFor(leadMaster, item.phone)} />
                   </div>
                   {item.value ? <span className="hidden text-[13px] font-medium text-ink sm:inline">{item.value}</span> : null}
                   <span

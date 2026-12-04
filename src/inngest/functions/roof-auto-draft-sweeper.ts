@@ -64,7 +64,8 @@ export function createSupabaseAutoDraftRepository(client: SupabaseClient<Databas
         p_retry_after: input.retryAfterMinutes === null ? undefined : `${input.retryAfterMinutes} minutes`,
         p_measurement: input.measurement ?? undefined,
       });
-      if (error) throw new Error("Roof auto-draft settle failed");
+      // Postgres's message names the constraint or the bad cast, never row values.
+      if (error) throw new Error(`Roof auto-draft settle failed: ${error.code ?? "unknown"} ${error.message}`.slice(0, 300));
     },
     async reserveSolarCall() {
       const today = new Date();
@@ -118,6 +119,10 @@ export function settlementFor(
   return {id: draft.id, status: outcome.status, engine: outcome.engine, errorCategory: outcome.detail.slice(0, 120), retryAfterMinutes: null, measurement: null};
 }
 
+function failedSettlement(id: string): Parameters<AutoDraftRepository["settle"]>[0] {
+  return {id, status: "failed", engine: null, errorCategory: "save_failed", retryAfterMinutes: null, measurement: null};
+}
+
 export async function runAutoDraftBatch(input: {
   config: AutoDraftConfig;
   repository: AutoDraftRepository;
@@ -127,6 +132,14 @@ export async function runAutoDraftBatch(input: {
   const claimed = await input.repository.claim(input.config);
   const counts: Record<string, number> = {};
   for (const draft of claimed) {
+    if (draft.attempts > MAX_AUTO_DRAFT_ATTEMPTS) {
+      // Claimed more times than it may be tried: earlier runs died before
+      // settling it, so stop here rather than pay for it again.
+      const settlement = failedSettlement(draft.id);
+      await input.repository.settle(settlement).catch(() => undefined);
+      counts.failed = (counts.failed ?? 0) + 1;
+      continue;
+    }
     let result: {outcome: AutoDraftOutcome} | {error: unknown};
     if (!draft.address) {
       // The intake's address was redacted before we got to it.
@@ -138,8 +151,20 @@ export async function runAutoDraftBatch(input: {
         result = {error};
       }
     }
-    const settlement = settlementFor(draft, result);
-    await input.repository.settle(settlement);
+    let settlement = settlementFor(draft, result);
+    try {
+      await input.repository.settle(settlement);
+    } catch (error) {
+      // One draft that can't be saved must not hold up the rest of the batch
+      // (or, by being reclaimed first, every later lead).
+      console.error(error instanceof Error ? error.message : "Roof auto-draft settle failed");
+      settlement = failedSettlement(draft.id);
+      try {
+        await input.repository.settle(settlement);
+      } catch {
+        settlement = {...settlement, status: "unsettled"};
+      }
+    }
     counts[settlement.status] = (counts[settlement.status] ?? 0) + 1;
   }
   return {queued, claimed: claimed.length, counts};

@@ -183,6 +183,7 @@ describe("read-only vendor clients", () => {
     await client.leads();
     const [requestUrl, init] = fetcher.mock.calls[0];
     const url = new URL(String(requestUrl));
+    expect(url.host).toBe("webapi.leadmaster.com");
     expect(url.pathname).toBe("/api/LMWebAPI/GetLastUpdatedLeadWithPaging");
     expect(url.searchParams.get("minutes")).toBe("60");
     expect(url.search.toLowerCase()).not.toContain("quick");

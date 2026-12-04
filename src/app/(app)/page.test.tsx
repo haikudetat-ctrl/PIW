@@ -53,6 +53,8 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
 }));
 
+vi.mock("./roof-review-actions", () => ({ acceptRoofReviewLead: vi.fn() }));
+
 const { default: MyDayPage } = await import("./page");
 
 beforeEach(() => {
@@ -133,4 +135,101 @@ test("My day shows who to call, what is due and what sold", async () => {
 
   // Test and verification leads stay off the home screen.
   expect(leadFilters).toContainEqual(["is_test", false]);
+});
+
+test("the Today tab links to ActiveProspect leads waiting for review", async () => {
+  counts.set("roof_auto_drafts", 12);
+  render(await MyDayPage({ searchParams: Promise.resolve({}) }));
+
+  const tabs = screen.getByRole("navigation", { name: "Dashboard" });
+  expect(within(tabs).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+  expect(within(tabs).getByRole("link", { name: "Lead review 12" })).toHaveAttribute("href", "/?tab=lead-review");
+});
+
+test("the Lead review tab lists auto-drafted leads with their roof and an Accept button", async () => {
+  counts.set("roof_auto_drafts", 2);
+  tables.set("roof_auto_drafts", [
+    {
+      id: "d1",
+      created_at: "2026-10-13T10:30:00.000Z",
+      leadconduit_event_id: "e1",
+      roof_measurements: {
+        id: "11111111-1111-4111-8111-111111111111",
+        address: "132 Windsor Ave, Haddon Township, NJ 08108, USA",
+        squares: 15.53,
+        predominant_pitch_rise: 6,
+        review_flags: ["2 edges need a kind checked."],
+        reviewed_at: null,
+      },
+    },
+    {
+      id: "d2",
+      created_at: "2026-10-12T10:30:00.000Z",
+      leadconduit_event_id: "e2",
+      roof_measurements: {
+        id: "22222222-2222-4222-8222-222222222222",
+        address: "4 Main St, Haddon Township, NJ 08108, USA",
+        squares: 21,
+        predominant_pitch_rise: null,
+        review_flags: ["Check the garage."],
+        reviewed_at: "2026-10-13T09:00:00.000Z",
+      },
+    },
+  ]);
+  tables.set("leadconduit_events", [
+    { id: "e1", lead_name: "Dana Example", source_name: "Modernize", phone_normalized: "+16095550111" },
+    { id: "e2", lead_name: " ", source_name: null, phone_normalized: null },
+  ]);
+  tables.set("leadmaster_records", [
+    {
+      phone_normalized: "+16095550111",
+      stage: "LOST",
+      sales_rep: "Rep Two",
+      campaign: "SC",
+      record_kind: "lead",
+      entered_at: "2026-10-01T15:00:00.000Z",
+      vendor_updated_at: null,
+    },
+  ]);
+  render(await MyDayPage({ searchParams: Promise.resolve({ tab: "lead-review", notice: "accepted" }) }));
+
+  const tabs = screen.getByRole("navigation", { name: "Dashboard" });
+  expect(within(tabs).getByRole("link", { name: "Lead review 2" })).toHaveAttribute("aria-current", "page");
+  const review = screen.getByRole("region", { name: /ActiveProspect leads to review/ });
+  expect(within(review).getByText("Dana Example")).toBeInTheDocument();
+  expect(within(review).getByText("132 Windsor Ave, Haddon Township, NJ 08108, USA · Modernize")).toBeInTheDocument();
+  expect(within(review).getByText("15.5 sq · 6/12 · 2 edges need a kind checked.")).toBeInTheDocument();
+  expect(within(review).getByText("1 to check")).toBeInTheDocument();
+  expect(within(review).getByRole("link", { name: "Roof for Dana Example" })).toHaveAttribute(
+    "href",
+    "/roof-measure?m=11111111-1111-4111-8111-111111111111",
+  );
+  expect(within(review).getByRole("button", { name: "Accept Dana Example" })).toBeInTheDocument();
+  // Already in AllSeason's LeadMaster CRM, matched by phone.
+  expect(within(review).getByText("In LeadMaster · Rep Two · Lost")).toBeInTheDocument();
+  expect(within(review).getAllByTestId("leadmaster-marker")).toHaveLength(1);
+  // A roof someone already saved says so instead of its first flag.
+  expect(within(review).getByText("Name not given")).toBeInTheDocument();
+  expect(within(review).getByText("21.0 sq · roof checked")).toBeInTheDocument();
+  expect(within(review).getByText("2h")).toBeInTheDocument();
+  expect(within(review).getByRole("status")).toHaveTextContent("Accepted. It's a Rake lead now and shows in Respond now.");
+  // The Today content stays off this tab.
+  expect(screen.queryByRole("region", { name: /Respond now/ })).not.toBeInTheDocument();
+});
+
+test("Respond now shows when a lead is already in AllSeason's LeadMaster", async () => {
+  tables.set("leadmaster_records", [
+    {
+      phone_normalized: "+16095550101",
+      stage: "OPPORTUNITY",
+      sales_rep: "Rep One",
+      campaign: "EBC1",
+      record_kind: "lead",
+      entered_at: "2026-10-10T15:00:00.000Z",
+      vendor_updated_at: null,
+    },
+  ]);
+  render(await MyDayPage());
+  const respond = screen.getByRole("region", { name: /Respond now/ });
+  expect(within(respond).getByText("In LeadMaster · Rep One · Opportunity")).toBeInTheDocument();
 });

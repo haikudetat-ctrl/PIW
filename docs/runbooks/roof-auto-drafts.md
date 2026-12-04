@@ -14,9 +14,13 @@ Every ActiveProspect lead that reaches PIW through LeadConduit (`leadconduit_eve
 
 Statuses in `roof_auto_drafts`: `queued`, `drafted`, `not_found`, `out_of_area`, `no_coverage`, `over_budget`, `failed`, `purged`.
 
+## Lead review and acceptance
+
+Auto-drafted ActiveProspect leads are not Rake leads until someone accepts them. The home dashboard's **Lead review** tab lists every drawn lead nobody has accepted, with its roof, and an **Accept** button (managers and above). Accepting (`accept_roof_auto_draft_lead`) creates a normal Rake lead from the LeadConduit intake (`source_system = 'leadconduit'`, stage `new`, so it shows in Respond now), or links the existing Rake lead with the same phone. It sends no text, Meta event or JobNimbus record. A lead whose intake contact details were already redacted can't be accepted.
+
 ## Retention
 
-`leadconduit-contact-retention` (daily) now also runs `purge_roof_auto_drafts`: once a lead's LeadConduit address is redacted (30 days after delivery, 90 days otherwise), its unreviewed auto draft is deleted. Reviewed drafts stay. Google's Solar response is cleared from auto drafts after 30 days; the drawing itself stays.
+`leadconduit-contact-retention` (daily) now also runs `purge_roof_auto_drafts`: once a lead's LeadConduit address is redacted (30 days after delivery, 90 days otherwise), its unreviewed auto draft is deleted unless the lead was accepted. Reviewed drafts and accepted leads stay. Google's Solar response is cleared from auto drafts after 30 days; the drawing itself stays.
 
 ## Switching it on
 

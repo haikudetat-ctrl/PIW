@@ -285,24 +285,29 @@ export async function POST(request: NextRequest) {
     },
     requestWebLeadDistribution: routeWebsiteLead
       ? async (leadId) => {
-          // submit_all_season_web_lead writes the delivery row but no event, so
-          // without this the lead waits for the next sweep. A duplicate
-          // submission finds its delivery already claimed or sent and skips.
+          // submit_all_season_web_lead writes the LeadConduit delivery row and
+          // the leads trigger writes the internal email row, but neither sends
+          // an event, so without this the lead waits for the next sweep. A
+          // duplicate submission finds its deliveries already claimed or sent
+          // and skips.
           const {data, error} = await service
             .from("lead_distribution_deliveries")
-            .select("id")
+            .select("id, destination")
             .eq("company_id", companyId)
             .eq("lead_id", leadId)
-            .eq("destination", "activeprospect_web")
+            .in("destination", ["activeprospect_web", "internal_email"])
             // Pending only: a retryable failure keeps the sweeper's backoff.
-            .eq("status", "pending")
-            .maybeSingle();
+            .eq("status", "pending");
           if (error) throw new Error("Failed to load website lead delivery");
-          if (!data) return;
-          await inngest.send({
-            name: "lead/distribution.delivery.requested",
-            data: {deliveryId: data.id, destination: "activeprospect_web"},
-          });
+          const deliveries = (data ?? []).filter(
+            (row): row is {id: string; destination: "activeprospect_web" | "internal_email"} =>
+              row.destination === "activeprospect_web" || row.destination === "internal_email",
+          );
+          if (!deliveries.length) return;
+          await inngest.send(deliveries.map((delivery) => ({
+            name: "lead/distribution.delivery.requested" as const,
+            data: {deliveryId: delivery.id, destination: delivery.destination},
+          })));
         }
       : undefined,
     normalizeAddress: async ({ submittedAddress, googlePlaceId }) => {
