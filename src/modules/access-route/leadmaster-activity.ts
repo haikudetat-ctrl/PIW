@@ -109,3 +109,56 @@ export function activityTone(activity: LeadMasterActivity): ActivityTone {
   if (activity.stage === "LOST") return "lost";
   return "active";
 }
+
+export type LeadMasterEvent = {
+  event: string;
+  field: string;
+  old_value: string | null;
+  new_value: string | null;
+  observed_at: string;
+  record_kind: string;
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  stage: "Stage",
+  sales_rep: "Rep",
+  disposition: "Disposition",
+  campaign: "Campaign",
+  opportunity_status: "Opportunity status",
+  opportunity_stage: "Opportunity stage",
+  call_attempts: "Call attempts",
+};
+
+function shown(field: string, value: string | null): string {
+  const text = value?.trim();
+  if (!text) return "none";
+  return field === "stage" ? stageLabel(text.toUpperCase()) ?? text : text;
+}
+
+/** One line of the LeadMaster timeline, such as "Stage: Lead → Opportunity". */
+export function describeLeadMasterEvent(event: LeadMasterEvent): string {
+  if (event.event === "first_seen") {
+    const [stage, rep] = (event.new_value ?? "").split(" · ");
+    const detail = [stageLabel(stage?.trim().toUpperCase() || null), rep?.trim() || null].filter(Boolean).join(", ");
+    return `${event.record_kind === "opportunity" ? "Opportunity" : "Record"} in LeadMaster${detail ? `: ${detail}` : ""}`;
+  }
+  const label = FIELD_LABELS[event.field] ?? event.field;
+  return `${label}: ${shown(event.field, event.old_value)} → ${shown(event.field, event.new_value)}`;
+}
+
+/** LeadMaster's change log for one phone number, newest first. Empty on any error. */
+export async function loadLeadMasterTimeline(
+  supabase: Supabase,
+  phone: string | null | undefined,
+  limit = 50,
+): Promise<LeadMasterEvent[]> {
+  const normalized = normalizePhone(phone ?? null);
+  if (!normalized) return [];
+  const { data, error } = await supabase
+    .from("leadmaster_record_events")
+    .select("event, field, old_value, new_value, observed_at, record_kind")
+    .eq("phone_normalized", normalized)
+    .order("observed_at", { ascending: false })
+    .limit(limit);
+  return error ? [] : (data ?? []);
+}

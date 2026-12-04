@@ -4054,8 +4054,59 @@ export type Database = {
           },
         ]
       }
+      leadmaster_record_events: {
+        Row: {
+          company_id: string
+          event: string
+          field: string
+          id: string
+          new_value: string | null
+          observed_at: string
+          old_value: string | null
+          phone_normalized: string | null
+          record_id: string
+          record_kind: string
+          source: string
+        }
+        Insert: {
+          company_id: string
+          event: string
+          field: string
+          id?: string
+          new_value?: string | null
+          observed_at?: string
+          old_value?: string | null
+          phone_normalized?: string | null
+          record_id: string
+          record_kind: string
+          source: string
+        }
+        Update: {
+          company_id?: string
+          event?: string
+          field?: string
+          id?: string
+          new_value?: string | null
+          observed_at?: string
+          old_value?: string | null
+          phone_normalized?: string | null
+          record_id?: string
+          record_kind?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leadmaster_record_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leadmaster_records: {
         Row: {
+          call_attempts: number | null
           campaign: string | null
           company_id: string
           contact_name: string | null
@@ -4082,6 +4133,7 @@ export type Database = {
           workgroup: string | null
         }
         Insert: {
+          call_attempts?: number | null
           campaign?: string | null
           company_id: string
           contact_name?: string | null
@@ -4108,6 +4160,7 @@ export type Database = {
           workgroup?: string | null
         }
         Update: {
+          call_attempts?: number | null
           campaign?: string | null
           company_id?: string
           contact_name?: string | null

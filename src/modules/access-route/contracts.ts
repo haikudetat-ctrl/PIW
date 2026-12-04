@@ -161,6 +161,8 @@ export type LeadMasterRecordRow = {
   sales_rep: string | null;
   campaign: string | null;
   contact_name: string | null;
+  /** LeadMaster "Number Of Call Attempts"; left out when the source doesn't carry it. */
+  call_attempts?: number | null;
   source: "api" | "csv_export";
   raw_payload: JsonRecord;
   ingested_at: string;
