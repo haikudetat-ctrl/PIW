@@ -71,10 +71,12 @@ export function LeadMasterSync({ upload = uploadLeadMasterExport }: { upload?: U
   useEffect(() => {
     const opener = window.opener as Window | null;
     if (!opener) return;
-    setState({ status: "waiting" });
     let received = false;
     // Only "I'm ready" goes out, never data, so any target origin is safe.
-    const ping = window.setInterval(() => opener.postMessage({ type: RAKE_READY_MESSAGE }, "*"), 500);
+    const ping = window.setInterval(() => {
+      opener.postMessage({ type: RAKE_READY_MESSAGE }, "*");
+      if (!received) setState((current) => (current.status === "idle" ? { status: "waiting" } : current));
+    }, 500);
     const stopWaiting = window.setTimeout(() => {
       window.clearInterval(ping);
       if (!received) setState({ status: "idle" });
