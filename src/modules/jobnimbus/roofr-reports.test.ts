@@ -362,6 +362,18 @@ describe("Roofr report runs", () => {
     expect(await runRoofrReports({ companyId }, idle.dependencies)).toMatchObject({ candidates: 0, processed: 0 });
   });
 
+  it("stops starting new files once the run's time budget is spent", async () => {
+    const { dependencies, written } = harness({ files: [file("a", "job-1"), file("b", "job-2"), file("c", "job-3")] });
+    let clock = 0;
+    dependencies.now = () => clock;
+    dependencies.store.writeReport = async (row) => { written.push(row); clock += 60_000; };
+
+    const result = await runRoofrReports({ companyId, budgetMs: 100_000 }, dependencies);
+
+    expect(written.map((row) => row.fileJnid)).toEqual(["a", "b"]);
+    expect(result).toMatchObject({ candidates: 3, processed: 2 });
+  });
+
   it("fails loudly when the JobNimbus credential is missing", async () => {
     const { dependencies } = harness({ files: [file("a", "job-1")] });
     dependencies.resolveCredential = () => undefined;

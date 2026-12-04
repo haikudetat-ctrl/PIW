@@ -19,7 +19,12 @@ const MAX_PITCH_12 = 100;
 const MAX_FACETS = 10_000;
 const MAX_WASTE_PERCENT = 1_000;
 const MAX_EDGE_FEET = 999_999;
-const DEFAULT_REPORTS_PER_RUN = 20;
+// Up to 100 files an hour clears a backfill in hours rather than days. The
+// time budget stops starting new files well inside the 300 second function
+// limit, so a run of slow PDFs ends early instead of timing out; the rest
+// wait for the next run.
+const DEFAULT_REPORTS_PER_RUN = 100;
+const DEFAULT_RUN_BUDGET_MS = 200_000;
 
 export type RoofrReportErrorCode =
   | "non_pdf"
@@ -271,6 +276,7 @@ export type RoofrReportStore = {
 
 export type RoofrReportDependencies = {
   store: RoofrReportStore;
+  now?: () => number;
   createClient(apiKey: string): { downloadFile(jnid: string): Promise<JobNimbusFileDownload> };
   resolveCredential(envKeyName: string): string | undefined;
   extractText(bytes: Uint8Array): Promise<string>;
@@ -285,10 +291,10 @@ export type RoofrReportRunResult = {
   apiCalls: number;
 };
 
-// Reads the newest unprocessed Roofr report on each job, at most `limit` per
-// run, serially through one paced client.
+// Reads one candidate file per job, at most `limit` per run and only while
+// the time budget lasts, serially through one paced client.
 export async function runRoofrReports(
-  input: { companyId: string; limit?: number },
+  input: { companyId: string; limit?: number; budgetMs?: number },
   dependencies: RoofrReportDependencies,
 ): Promise<RoofrReportRunResult> {
   const [files, processed] = await Promise.all([
@@ -311,7 +317,10 @@ export async function runRoofrReports(
   if (!apiKey) throw new Error("Missing JobNimbus report credential");
   const client = dependencies.createClient(apiKey);
 
+  const now = dependencies.now ?? Date.now;
+  const deadline = now() + (input.budgetMs ?? DEFAULT_RUN_BUDGET_MS);
   for (const file of batch) {
+    if (now() >= deadline) break;
     const jobJnid = file.relatedJobJnid as string;
     let download: JobNimbusFileDownload | undefined;
     let row: RoofrReportRow;
