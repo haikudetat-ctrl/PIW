@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { primaryButtonClasses, secondaryButtonClasses } from "@/components/ui/form";
 import { createServerClient } from "@/lib/supabase/server";
+import {
+  activityFor,
+  loadLeadMasterActivity,
+  type LeadMasterActivity,
+} from "@/modules/access-route/leadmaster-activity";
 import { formatWaiting } from "@/modules/dashboard/my-day";
+import { LeadMasterMarker } from "./leadmaster-marker";
 import { acceptRoofReviewLead } from "./roof-review-actions";
 
 const LEAD_REVIEW_LIMIT = 50;
@@ -13,6 +19,8 @@ export type LeadReviewRow = {
   name: string | null;
   source: string | null;
   createdAt: string;
+  /** Newest LeadMaster record with this lead's phone, if AllSeason already has it. */
+  leadMaster: LeadMasterActivity | null;
   roof: {
     id: string;
     address: string;
@@ -55,10 +63,11 @@ export async function loadLeadReview(supabase: Supabase): Promise<{ rows: LeadRe
 
   const eventIds = (drafts ?? []).flatMap((draft) => (draft.leadconduit_event_id ? [draft.leadconduit_event_id] : []));
   const { data: events, error: eventsError } = eventIds.length
-    ? await supabase.from("leadconduit_events").select("id, lead_name, source_name").in("id", eventIds)
+    ? await supabase.from("leadconduit_events").select("id, lead_name, source_name, phone_normalized").in("id", eventIds)
     : { data: [], error: null };
   if (eventsError) throw new Error("Failed to load leads to review");
   const eventById = new Map((events ?? []).map((event) => [event.id, event]));
+  const leadMaster = await loadLeadMasterActivity(supabase, (events ?? []).map((event) => event.phone_normalized));
 
   const rows = (drafts ?? []).map((draft): LeadReviewRow => {
     const event = draft.leadconduit_event_id ? eventById.get(draft.leadconduit_event_id) : undefined;
@@ -68,6 +77,7 @@ export async function loadLeadReview(supabase: Supabase): Promise<{ rows: LeadRe
       name: event?.lead_name?.trim() || null,
       source: event?.source_name ?? null,
       createdAt: draft.created_at,
+      leadMaster: activityFor(leadMaster, event?.phone_normalized),
       roof: roof
         ? {
             id: roof.id,
@@ -141,6 +151,7 @@ export function LeadReviewList({
                     {roof.reviewed ? " · roof checked" : roof.flags.length > 0 ? ` · ${roof.flags[0]}` : ""}
                   </p>
                 ) : null}
+                <LeadMasterMarker activity={row.leadMaster} />
               </div>
               {roof && !roof.reviewed && roof.flags.length > 0 ? (
                 <span className="hidden shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning sm:inline">

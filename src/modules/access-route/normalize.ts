@@ -129,7 +129,7 @@ export function redactSecrets(value: unknown): unknown {
   }));
 }
 
-function redactedRecord(record: JsonRecord): JsonRecord {
+export function redactedRecord(record: JsonRecord): JsonRecord {
   return redactSecrets(record) as JsonRecord;
 }
 
@@ -381,9 +381,40 @@ export function normalizeLeadMasterRecord(
     vendor_updated_at: toIso(lookup(record, "lastUpdatedField")) ?? toIso(lookup(record, "LastUpdated")),
     phone_normalized: normalizePhone(readString(record, "phoneField", "Phone", "cell_PhoneField", "Cell_Phone")),
     email_normalized: normalizeEmail(readString(record, "emailField", "Email")),
+    stage: leadMasterStage(
+      kind,
+      readString(record, "stageField", "Stage", "Stages"),
+      kind === "opportunity" ? readString(record, "salesStatusField", "SalesStatus") : null,
+    ),
+    // LeadMaster's field names for these are not confirmed against a live
+    // account yet; the first API run should be checked against raw_payload.
+    sales_rep: readString(record, "salesRepField", "SalesRep", "Sales_Rep", "sales_RepField", "accountManagerField", "AccountManager"),
+    campaign: readString(record, "campaignField", "Campaign", "lead_CampaignField", "LeadCampaign"),
+    contact_name: readString(record, "contactField", "Contact", "ContactName")
+      ?? (`${readString(record, "first_NameField", "FirstName") ?? ""} ${readString(record, "last_NameField", "LastName") ?? ""}`.trim() || null),
+    source: "api",
     raw_payload: redactedRecord(record),
     ingested_at: ingestedAt,
   };
+}
+
+/**
+ * LeadMaster's stage as its search screen shows it: LEAD, OPPORTUNITY, WON or
+ * LOST. An explicit stage wins; otherwise a lead record is LEAD and an
+ * opportunity is WON or LOST when its sales status says so, else OPPORTUNITY.
+ */
+export function leadMasterStage(
+  kind: "lead" | "opportunity",
+  stage: string | null,
+  salesStatus: string | null,
+): string {
+  const explicit = stage?.trim().toUpperCase();
+  if (explicit) return explicit;
+  if (kind === "lead") return "LEAD";
+  const status = salesStatus?.trim().toLowerCase() ?? "";
+  if (/\bwon\b|closed won|sold/.test(status)) return "WON";
+  if (/\blost\b|closed lost/.test(status)) return "LOST";
+  return "OPPORTUNITY";
 }
 
 export function normalizeLeadMasterCustomField(
