@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { primaryButtonClasses } from "@/components/ui/form";
 import {
   LEADMASTER_SYNC_MESSAGE,
+  LEADMASTER_SYNC_PRESETS,
   RAKE_READY_MESSAGE,
   isLeadMasterOrigin,
   leadMasterBookmarkletHref,
@@ -59,13 +60,16 @@ function plural(count: number, noun: string) {
  * this page was opened by it from a LeadMaster tab.
  */
 export function LeadMasterSync({ upload = uploadLeadMasterExport }: { upload?: Upload }) {
-  const link = useRef<HTMLAnchorElement>(null);
+  const links = useRef<Record<string, HTMLAnchorElement | null>>({});
   const [state, setState] = useState<SyncState>({ status: "idle" });
 
   useEffect(() => {
-    // React won't render a javascript: href, so the bookmarklet is set on the DOM node.
+    // React won't render a javascript: href, so each bookmarklet is set on its DOM node.
     const receiver = new URL("/access-route/leadmaster", window.location.origin).toString();
-    link.current?.setAttribute("href", leadMasterBookmarkletHref(receiver));
+    for (const preset of LEADMASTER_SYNC_PRESETS) {
+      links.current[preset.id]?.setAttribute("href", leadMasterBookmarkletHref(receiver, preset));
+    }
+    links.current.current?.setAttribute("href", leadMasterBookmarkletHref(receiver));
   }, []);
 
   useEffect(() => {
@@ -103,22 +107,43 @@ export function LeadMasterSync({ upload = uploadLeadMasterExport }: { upload?: U
     <div className="flex flex-col gap-2 border-t border-border pt-4">
       <p className="text-sm font-medium text-ink">Sync from LeadMaster in one click</p>
       <p className="text-sm text-ink-muted">
-        Drag this button to your browser&apos;s bookmarks bar:{" "}
-        <a
-          ref={link}
-          href="#"
-          onClick={(event) => event.preventDefault()}
-          className={`${primaryButtonClasses} ml-1`}
-          data-testid="leadmaster-bookmarklet"
-        >
-          Sync to Rake
-        </a>
+        Drag these buttons to your browser&apos;s bookmarks bar. Then click one from any LeadMaster page while you&apos;re
+        signed in. It runs its own search in your LeadMaster login, reads every page of results and opens this page to
+        save them. It doesn&apos;t edit any LeadMaster record; it may switch your results view for a moment to read
+        Status and rep notes, then switches it back.
       </p>
-      <p className="text-sm text-ink-muted">
-        Then, in LeadMaster, run a search (for example Date Entered for the last 30 days) and click Sync to Rake on
-        the results page. It reads every page of results in your own LeadMaster login and opens this page to save
-        them. It never changes anything in LeadMaster.
-      </p>
+      <ul className="flex flex-col gap-2">
+        {LEADMASTER_SYNC_PRESETS.map((preset) => (
+          <li key={preset.id} className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+            <a
+              ref={(node) => {
+                links.current[preset.id] = node;
+              }}
+              href="#"
+              onClick={(event) => event.preventDefault()}
+              className={primaryButtonClasses}
+              data-testid={`leadmaster-bookmarklet-${preset.id}`}
+            >
+              {preset.label}
+            </a>
+            <span>{preset.description}</span>
+          </li>
+        ))}
+        <li className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+          <a
+            ref={(node) => {
+              links.current.current = node;
+            }}
+            href="#"
+            onClick={(event) => event.preventDefault()}
+            className={primaryButtonClasses}
+            data-testid="leadmaster-bookmarklet"
+          >
+            Sync current search
+          </a>
+          <span>Reads the LeadMaster search results page you have open, for any other search.</span>
+        </li>
+      </ul>
       {state.status === "waiting" ? (
         <p role="status" className="text-sm text-ink">Waiting for LeadMaster to send its results…</p>
       ) : null}
