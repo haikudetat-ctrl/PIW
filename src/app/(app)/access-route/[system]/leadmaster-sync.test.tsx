@@ -35,6 +35,9 @@ describe("LeadMaster sync receiver", () => {
     const link = screen.getByTestId("leadmaster-bookmarklet");
     await waitFor(() => expect(link.getAttribute("href")).toMatch(/^javascript:/));
     expect(decodeURIComponent(link.getAttribute("href")!)).toContain(`${window.location.origin}/access-route/leadmaster`);
+    const changes = screen.getByTestId("leadmaster-bookmarklet-changes");
+    expect(changes).toHaveTextContent("Sync changes (48 hours)");
+    await waitFor(() => expect(decodeURIComponent(changes.getAttribute("href") ?? "")).toContain('"cboEdited":"last 48 hours"'));
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

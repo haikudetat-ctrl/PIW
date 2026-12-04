@@ -68,7 +68,9 @@ type Column =
   | "workgroup"
   | "disposition"
   | "lastUpdated"
-  | "callAttempts";
+  | "callAttempts"
+  | "leadSource"
+  | "repNotes";
 
 // Header names seen on LeadMaster's search screen, plus close variants.
 const HEADER_ALIASES: Record<Column, string[]> = {
@@ -86,6 +88,8 @@ const HEADER_ALIASES: Record<Column, string[]> = {
   disposition: ["disposition", "status", "lead status"],
   lastUpdated: ["last updated", "last update", "date last updated", "last updated date"],
   callAttempts: ["number of call attempts", "call attempts", "# of call attempts", "attempts"],
+  leadSource: ["lead source"],
+  repNotes: ["sales rep comments/notes", "comments/notes", "rep notes", "notes"],
 };
 
 function headerKey(value: string): string {
@@ -218,7 +222,7 @@ export function readLeadMasterExport(input: {
       opportunity_id: null,
       external_lead_id: null,
       workgroup: cell(cells, columns.workgroup),
-      lead_source: null,
+      lead_source: present(cell(cells, columns.leadSource)),
       disposition: present(cell(cells, columns.disposition)),
       opportunity_status: null,
       opportunity_stage: null,
@@ -232,6 +236,7 @@ export function readLeadMasterExport(input: {
       campaign: present(cell(cells, columns.campaign)),
       contact_name: contact,
       call_attempts: count(cell(cells, columns.callAttempts)),
+      rep_notes: cell(cells, columns.repNotes),
       source: "csv_export",
       raw_payload: redactedRecord(raw),
       ingested_at: input.ingestedAt,

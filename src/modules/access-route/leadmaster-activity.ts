@@ -122,11 +122,13 @@ export type LeadMasterEvent = {
 const FIELD_LABELS: Record<string, string> = {
   stage: "Stage",
   sales_rep: "Rep",
-  disposition: "Disposition",
+  disposition: "Status",
   campaign: "Campaign",
   opportunity_status: "Opportunity status",
   opportunity_stage: "Opportunity stage",
   call_attempts: "Call attempts",
+  lead_source: "Lead source",
+  rep_notes: "Rep notes",
 };
 
 function shown(field: string, value: string | null): string {
@@ -143,6 +145,8 @@ export function describeLeadMasterEvent(event: LeadMasterEvent): string {
     return `${event.record_kind === "opportunity" ? "Opportunity" : "Record"} in LeadMaster${detail ? `: ${detail}` : ""}`;
   }
   const label = FIELD_LABELS[event.field] ?? event.field;
+  // A note replaces the last one; the new text is the news.
+  if (event.field === "rep_notes") return `${label}: ${shown(event.field, event.new_value)}`;
   return `${label}: ${shown(event.field, event.old_value)} → ${shown(event.field, event.new_value)}`;
 }
 

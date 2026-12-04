@@ -4126,6 +4126,7 @@ export type Database = {
           recdno: string | null
           record_id: string
           record_kind: string
+          rep_notes: string | null
           sales_rep: string | null
           source: string
           stage: string | null
@@ -4153,6 +4154,7 @@ export type Database = {
           recdno?: string | null
           record_id: string
           record_kind: string
+          rep_notes?: string | null
           sales_rep?: string | null
           source?: string
           stage?: string | null
@@ -4180,6 +4182,7 @@ export type Database = {
           recdno?: string | null
           record_id?: string
           record_kind?: string
+          rep_notes?: string | null
           sales_rep?: string | null
           source?: string
           stage?: string | null
