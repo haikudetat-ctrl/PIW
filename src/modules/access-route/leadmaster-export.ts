@@ -65,7 +65,10 @@ type Column =
   | "salesRep"
   | "stage"
   | "campaign"
-  | "workgroup";
+  | "workgroup"
+  | "disposition"
+  | "lastUpdated"
+  | "callAttempts";
 
 // Header names seen on LeadMaster's search screen, plus close variants.
 const HEADER_ALIASES: Record<Column, string[]> = {
@@ -80,10 +83,26 @@ const HEADER_ALIASES: Record<Column, string[]> = {
   stage: ["stages", "stage"],
   campaign: ["campaign", "lead campaign"],
   workgroup: ["workgroup", "work group"],
+  disposition: ["disposition", "status", "lead status"],
+  lastUpdated: ["last updated", "last update", "date last updated", "last updated date"],
+  callAttempts: ["number of call attempts", "call attempts", "# of call attempts", "attempts"],
 };
 
 function headerKey(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
+  // LeadMaster labels some columns with a trailing period ("Sales Rep.").
+  return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.:]+$/, "");
+}
+
+// LeadMaster's search screen shows "None" for an empty rep or campaign. That
+// is stored as "" (known to be empty), while a missing column stays null
+// (unknown), so a download without the column never erases what Rake knew.
+function present(value: string | null): string | null {
+  return value && value.toLowerCase() === "none" ? "" : value;
+}
+
+function count(value: string | null): number | null {
+  const parsed = value === null ? Number.NaN : Number(value.replace(/[^\d]/g, ""));
+  return value !== null && /\d/.test(value) && Number.isFinite(parsed) ? parsed : null;
 }
 
 export function mapHeaders(header: string[]): Partial<Record<Column, number>> {
@@ -200,18 +219,19 @@ export function readLeadMasterExport(input: {
       external_lead_id: null,
       workgroup: cell(cells, columns.workgroup),
       lead_source: null,
-      disposition: null,
+      disposition: present(cell(cells, columns.disposition)),
       opportunity_status: null,
       opportunity_stage: null,
       opportunity_value: null,
       entered_at: enteredAt,
-      vendor_updated_at: null,
+      vendor_updated_at: parseLeadMasterDate(cell(cells, columns.lastUpdated) ?? ""),
       phone_normalized: phone,
       email_normalized: normalizeEmail(cell(cells, columns.email)),
       stage,
-      sales_rep: cell(cells, columns.salesRep),
-      campaign: cell(cells, columns.campaign),
+      sales_rep: present(cell(cells, columns.salesRep)),
+      campaign: present(cell(cells, columns.campaign)),
       contact_name: contact,
+      call_attempts: count(cell(cells, columns.callAttempts)),
       source: "csv_export",
       raw_payload: redactedRecord(raw),
       ingested_at: input.ingestedAt,

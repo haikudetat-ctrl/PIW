@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import {
+  activityFor,
+  describeLeadMasterEvent,
+  loadLeadMasterActivity,
+  loadLeadMasterTimeline,
+} from "@/modules/access-route/leadmaster-activity";
 import { buildActivityTimeline } from "@/modules/leads/activity-timeline";
+import { LeadMasterMarker } from "../../leadmaster-marker";
 import { Conversation } from "./conversation";
 import { loadConversation } from "./conversation-data";
 import { InteractionList } from "./interaction-list";
@@ -166,6 +173,12 @@ export default async function LeadWorkspacePage({
   }
 
   const conversation = await loadConversation(supabase, { id: lead.id, name: lead.name, company_id: companyId });
+
+  // AllSeason's LeadMaster CRM, matched by phone. Loaded on its own so a failed read shows nothing instead of blocking the lead.
+  const [leadMasterNow, leadMasterTimeline] = await Promise.all([
+    loadLeadMasterActivity(supabase, [lead.phone]).then((activity) => activityFor(activity, lead.phone)).catch(() => null),
+    loadLeadMasterTimeline(supabase, lead.phone).catch(() => []),
+  ]);
 
   const timeline = buildActivityTimeline(stageHistory ?? [], interactions ?? []);
   const mapCandidates: ParcelMapCandidate[] = [];
@@ -448,6 +461,25 @@ export default async function LeadWorkspacePage({
             <p className="text-sm text-ink-subtle">No activity has been recorded.</p>
           )}
         </Card>
+        {leadMasterNow || leadMasterTimeline.length > 0 ? (
+          <Card title="LeadMaster" ariaLabel="LeadMaster">
+            <LeadMasterMarker activity={leadMasterNow} />
+            <ul className="mt-2 flex flex-col">
+              {leadMasterTimeline.map((event, index) => (
+                <li key={index} className="flex gap-2.5 py-1.5 text-[13px] text-ink">
+                  <span aria-hidden className="mt-1.5 size-[7px] shrink-0 rounded-full bg-ink-subtle" />
+                  <span>
+                    {describeLeadMasterEvent(event)}{" "}
+                    <span className="text-ink-subtle">({formatDateTime(event.observed_at)})</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-ink-subtle">
+              Changes Rake has seen in LeadMaster since syncing began. Earlier history needs LeadMaster&apos;s API.
+            </p>
+          </Card>
+        ) : null}
       </aside>
     </main>
   );

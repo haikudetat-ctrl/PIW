@@ -92,6 +92,12 @@ describe("readLeadMasterExport", () => {
       .toThrow(LeadMasterExportError);
   });
 
+  it("reads LeadMaster's own column labels and treats None as empty", () => {
+    const text = "Record ID,Entered,Phone,Sales Rep.,Stages,Campaign\n9,12/1/2026,6095550101,None,LEAD,None";
+    const [row] = readLeadMasterExport({ text, companyId: COMPANY, ingestedAt: NOW }).rows;
+    expect(row).toMatchObject({ sales_rep: "", campaign: "", stage: "LEAD" });
+  });
+
   it("matches header names loosely", () => {
     expect(mapHeaders([" Date Entered ", "HOME PHONE", "Sales  Rep", "Stage"])).toEqual({
       entered: 0,

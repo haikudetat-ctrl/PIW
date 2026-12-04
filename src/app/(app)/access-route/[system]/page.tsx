@@ -78,6 +78,12 @@ export default async function AccessRouteSystemPage({ params }: { params: Promis
     ? (await supabase.from("leadmaster_records").select("contact_name, sales_rep, stage, campaign, source, entered_at").order("entered_at", { ascending: false }).limit(100)).data?.map((row) => [row.contact_name, row.sales_rep, row.stage, row.campaign, row.source === "csv_export" ? "Upload" : "API", row.entered_at])
     : (await supabase.from("jobnimbus_jobs").select("job_id, contact_id, status, stage, appointment_status, appointment_at, vendor_updated_at").order("vendor_updated_at", { ascending: false }).limit(100)).data?.map((row) => [row.job_id, row.contact_id, row.stage ?? row.status, row.appointment_status, row.appointment_at ?? row.vendor_updated_at]);
 
+  // Uploads and the scheduled API read both record a LeadMaster sync run.
+  const lastRun = system === "leadmaster"
+    ? (await supabase.from("integration_sync_runs").select("finished_at, records_written").eq("source_system", "leadmaster").eq("outcome", "succeeded").order("finished_at", { ascending: false, nullsFirst: false }).limit(1)).data?.[0]
+    : undefined;
+  const lastLeadMasterSync = lastRun?.finished_at ? { finishedAt: lastRun.finished_at, written: lastRun.records_written } : null;
+
   const headers = system === "leadmaster"
     ? ["Contact", "Sales rep", "Stage", "Campaign", "Arrived by", "Date entered"]
     : ["Job", "Contact", "Raw status", "Appointment", "Updated"];
@@ -90,7 +96,7 @@ export default async function AccessRouteSystemPage({ params }: { params: Promis
         <p className="mt-1 text-sm text-ink-subtle">Latest 100 normalized read-only records. Raw vendor status is intentionally preserved.</p>
       </div>
       {system === "jobnimbus" ? <JobNimbusConnectionPanel /> : null}
-      {system === "leadmaster" ? <LeadMasterUploadPanel /> : null}
+      {system === "leadmaster" ? <LeadMasterUploadPanel lastSync={lastLeadMasterSync} /> : null}
       <Card title={`${humanize(system)} drill-down`} ariaLabel={`${humanize(system)} records`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[42rem] text-left text-sm">
