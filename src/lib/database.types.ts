@@ -4056,7 +4056,9 @@ export type Database = {
       }
       leadmaster_records: {
         Row: {
+          campaign: string | null
           company_id: string
+          contact_name: string | null
           disposition: string | null
           email_normalized: string | null
           entered_at: string
@@ -4073,11 +4075,16 @@ export type Database = {
           recdno: string | null
           record_id: string
           record_kind: string
+          sales_rep: string | null
+          source: string
+          stage: string | null
           vendor_updated_at: string | null
           workgroup: string | null
         }
         Insert: {
+          campaign?: string | null
           company_id: string
+          contact_name?: string | null
           disposition?: string | null
           email_normalized?: string | null
           entered_at: string
@@ -4094,11 +4101,16 @@ export type Database = {
           recdno?: string | null
           record_id: string
           record_kind: string
+          sales_rep?: string | null
+          source?: string
+          stage?: string | null
           vendor_updated_at?: string | null
           workgroup?: string | null
         }
         Update: {
+          campaign?: string | null
           company_id?: string
+          contact_name?: string | null
           disposition?: string | null
           email_normalized?: string | null
           entered_at?: string
@@ -4115,6 +4127,9 @@ export type Database = {
           recdno?: string | null
           record_id?: string
           record_kind?: string
+          sales_rep?: string | null
+          source?: string
+          stage?: string | null
           vendor_updated_at?: string | null
           workgroup?: string | null
         }

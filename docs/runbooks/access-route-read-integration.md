@@ -28,7 +28,7 @@ Common:
 LeadMaster:
 
 - `LEADMASTER_ACCESS_TOKEN`
-- `LEADMASTER_BASE_URL=https://devwebapi.leadmaster.com`
+- `LEADMASTER_BASE_URL` (optional; defaults to LeadMaster's production REST host `https://webapi.leadmaster.com`. Use `https://devwebapi.leadmaster.com` only for LeadMaster's developer sandbox.)
 - `LEADMASTER_WORKGROUPS=roofing,roofing virtual quote` (replace with the labels returned by the granted account)
 - `LEADMASTER_LOOKBACK_MINUTES=1440`
 - `INTEGRATIONS_LEADMASTER_ENABLED=true` only after API entitlement and workgroup scope are confirmed.
@@ -71,6 +71,15 @@ The authenticated JobNimbus drill-down at `/access-route/jobnimbus` provides a d
 7. Return `INTEGRATIONS_JOBNIMBUS_CANARY_ENABLED=false` after the canary.
 
 If either probe fails, do not import. Record the endpoint, HTTP status, and sanitized error category (`authentication`, `authorization`, `rate_limit`, `upstream`, or `invalid_response`) without copying response bodies into logs or tickets.
+
+## LeadMaster: rep and stage in Rake
+
+Rake shows "In LeadMaster · rep · stage" on Today (Respond now) and on the Lead review tab when a lead's phone number matches a `leadmaster_records` row. The newest record for a phone wins. Won and lost show as settled; any other stage reads as being worked.
+
+Records arrive two ways, into the same table:
+
+1. **CSV upload (works today).** In LeadMaster, run a search, download the results as .csv, and upload it on `/access-route/leadmaster` (Manager and above). Required columns: Entered and Phone. Read when present: Record ID, Contact, Sales Rep, Stages, Campaign, Email, Workgroup, State, Company. Entered is read as Eastern time. Without a Record ID column, rows are keyed by phone, Entered and contact, so re-uploading the same download updates rather than duplicates. Files are capped at 950 KB (server action body limit); split larger date ranges. Each upload records an `integration_sync_runs` row with `metadata.source = 'csv_export'`.
+2. **Scheduled API read (needs LeadMaster API access).** LeadMaster's developer page says API access is configured by your LeadMaster representative, who issues the API key. Put it in `LEADMASTER_ACCESS_TOKEN`; the reader sends it as `access_token` to `GetLastUpdatedLeadWithPaging`, `GetLastUpdatedOpportunitiesWithPaging` and `GetCustomFields`. A LeadMaster user name and password alone are not used by this reader. The sales rep and campaign field names in API responses are not confirmed against a live account; after the first run, compare `sales_rep`, `campaign` and `stage` with `raw_payload` and extend the key lists in `normalizeLeadMasterRecord` if they are empty.
 
 ## Status mapping and reconciliation
 

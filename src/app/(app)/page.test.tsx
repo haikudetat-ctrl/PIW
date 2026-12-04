@@ -177,8 +177,19 @@ test("the Lead review tab lists auto-drafted leads with their roof and an Accept
     },
   ]);
   tables.set("leadconduit_events", [
-    { id: "e1", lead_name: "Dana Example", source_name: "Modernize" },
-    { id: "e2", lead_name: " ", source_name: null },
+    { id: "e1", lead_name: "Dana Example", source_name: "Modernize", phone_normalized: "+16095550111" },
+    { id: "e2", lead_name: " ", source_name: null, phone_normalized: null },
+  ]);
+  tables.set("leadmaster_records", [
+    {
+      phone_normalized: "+16095550111",
+      stage: "LOST",
+      sales_rep: "Rep Two",
+      campaign: "SC",
+      record_kind: "lead",
+      entered_at: "2026-10-01T15:00:00.000Z",
+      vendor_updated_at: null,
+    },
   ]);
   render(await MyDayPage({ searchParams: Promise.resolve({ tab: "lead-review", notice: "accepted" }) }));
 
@@ -194,6 +205,9 @@ test("the Lead review tab lists auto-drafted leads with their roof and an Accept
     "/roof-measure?m=11111111-1111-4111-8111-111111111111",
   );
   expect(within(review).getByRole("button", { name: "Accept Dana Example" })).toBeInTheDocument();
+  // Already in AllSeason's LeadMaster CRM, matched by phone.
+  expect(within(review).getByText("In LeadMaster · Rep Two · Lost")).toBeInTheDocument();
+  expect(within(review).getAllByTestId("leadmaster-marker")).toHaveLength(1);
   // A roof someone already saved says so instead of its first flag.
   expect(within(review).getByText("Name not given")).toBeInTheDocument();
   expect(within(review).getByText("21.0 sq · roof checked")).toBeInTheDocument();
@@ -201,4 +215,21 @@ test("the Lead review tab lists auto-drafted leads with their roof and an Accept
   expect(within(review).getByRole("status")).toHaveTextContent("Accepted. It's a Rake lead now and shows in Respond now.");
   // The Today content stays off this tab.
   expect(screen.queryByRole("region", { name: /Respond now/ })).not.toBeInTheDocument();
+});
+
+test("Respond now shows when a lead is already in AllSeason's LeadMaster", async () => {
+  tables.set("leadmaster_records", [
+    {
+      phone_normalized: "+16095550101",
+      stage: "OPPORTUNITY",
+      sales_rep: "Rep One",
+      campaign: "EBC1",
+      record_kind: "lead",
+      entered_at: "2026-10-10T15:00:00.000Z",
+      vendor_updated_at: null,
+    },
+  ]);
+  render(await MyDayPage());
+  const respond = screen.getByRole("region", { name: /Respond now/ });
+  expect(within(respond).getByText("In LeadMaster · Rep One · Opportunity")).toBeInTheDocument();
 });

@@ -6,6 +6,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { summarizeIntakeBySource } from "@/modules/access-route/intake-quality";
 import { JobNimbusConnectionPanel } from "./jobnimbus-connection-panel";
 import { LeadConduitIntake } from "./leadconduit-intake";
+import { LeadMasterUploadPanel } from "./leadmaster-upload-panel";
 
 const SYSTEMS = ["leadconduit", "leadmaster", "jobnimbus"] as const;
 type System = typeof SYSTEMS[number];
@@ -74,11 +75,11 @@ export default async function AccessRouteSystemPage({ params }: { params: Promis
   const supabase = await createServerClient();
 
   const rows = system === "leadmaster"
-    ? (await supabase.from("leadmaster_records").select("record_id, record_kind, workgroup, disposition, opportunity_status, entered_at").order("entered_at", { ascending: false }).limit(100)).data?.map((row) => [row.record_id, row.record_kind, row.workgroup, row.opportunity_status ?? row.disposition, row.entered_at])
+    ? (await supabase.from("leadmaster_records").select("contact_name, sales_rep, stage, campaign, source, entered_at").order("entered_at", { ascending: false }).limit(100)).data?.map((row) => [row.contact_name, row.sales_rep, row.stage, row.campaign, row.source === "csv_export" ? "Upload" : "API", row.entered_at])
     : (await supabase.from("jobnimbus_jobs").select("job_id, contact_id, status, stage, appointment_status, appointment_at, vendor_updated_at").order("vendor_updated_at", { ascending: false }).limit(100)).data?.map((row) => [row.job_id, row.contact_id, row.stage ?? row.status, row.appointment_status, row.appointment_at ?? row.vendor_updated_at]);
 
   const headers = system === "leadmaster"
-    ? ["Record", "Kind", "Workgroup", "Raw status", "Date entered"]
+    ? ["Contact", "Sales rep", "Stage", "Campaign", "Arrived by", "Date entered"]
     : ["Job", "Contact", "Raw status", "Appointment", "Updated"];
 
   return (
@@ -89,6 +90,7 @@ export default async function AccessRouteSystemPage({ params }: { params: Promis
         <p className="mt-1 text-sm text-ink-subtle">Latest 100 normalized read-only records. Raw vendor status is intentionally preserved.</p>
       </div>
       {system === "jobnimbus" ? <JobNimbusConnectionPanel /> : null}
+      {system === "leadmaster" ? <LeadMasterUploadPanel /> : null}
       <Card title={`${humanize(system)} drill-down`} ariaLabel={`${humanize(system)} records`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[42rem] text-left text-sm">

@@ -188,7 +188,7 @@ export class LeadMasterReadClient {
   private async pages(path: string): Promise<JsonRecord[]> {
     return offsetPages({
       vendor: "leadmaster",
-      baseUrl: this.config.baseUrl ?? "https://devwebapi.leadmaster.com",
+      baseUrl: this.config.baseUrl ?? "https://webapi.leadmaster.com",
       path,
       query: {
         minutes: String(this.config.lookbackMinutes),
@@ -208,7 +208,7 @@ export class LeadMasterReadClient {
 
   async customFields(): Promise<JsonRecord[]> {
     const url = endpoint(
-      this.config.baseUrl ?? "https://devwebapi.leadmaster.com",
+      this.config.baseUrl ?? "https://webapi.leadmaster.com",
       "/api/LMWebAPI/GetCustomFields",
     );
     url.searchParams.set("access_token", this.config.accessToken);

@@ -7,6 +7,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { parseMyAccess } from "@/lib/auth/access";
 import { humanize } from "@/lib/format";
 import { createServerClient } from "@/lib/supabase/server";
+import { activityFor, loadLeadMasterActivity } from "@/modules/access-route/leadmaster-activity";
 import {
   buildRespondNow,
   formatDue,
@@ -23,6 +24,7 @@ import { formatSyncAge } from "@/modules/jobs/job-detail";
 import { jobStageTotals, jobnimbusPipelineSchema } from "@/modules/leads/jobnimbus-pipeline";
 import { OPEN_STAGES, formatCompactCurrency } from "@/modules/leads/pipeline-view";
 import { DashboardTabs, parseDashboardTab } from "./dashboard-tabs";
+import { LeadMasterMarker } from "./leadmaster-marker";
 import { LeadReviewList, countLeadsToReview, loadLeadReview } from "./roof-review-tab";
 
 const RESPOND_NOW_LIMIT = 6;
@@ -247,9 +249,13 @@ export default async function MyDayPage({
     return job && event ? [{ job, soldAt: event.occurred_at }] : [];
   });
   const soldContactIds = recentlySold.flatMap(({ job }) => (job.primary_contact_jnid ? [job.primary_contact_jnid] : []));
-  const { data: soldContacts } = soldContactIds.length
-    ? await supabase.from("jn_contacts").select("jnid, display_name").in("jnid", soldContactIds)
-    : { data: [] };
+  const [{ data: soldContacts }, leadMaster] = await Promise.all([
+    soldContactIds.length
+      ? supabase.from("jn_contacts").select("jnid, display_name").in("jnid", soldContactIds)
+      : Promise.resolve({ data: [] as { jnid: string; display_name: string | null }[] }),
+    // Already in AllSeason's LeadMaster CRM? Matched by phone.
+    loadLeadMasterActivity(supabase, respondNow.map((item) => item.phone)),
+  ]);
   const soldNameById = new Map((soldContacts ?? []).map((contact) => [contact.jnid, contact.display_name]));
 
   const syncedAt = latestSync?.[0]?.projected_at ?? null;
@@ -335,6 +341,7 @@ export default async function MyDayPage({
                       {item.source === "jobnimbus" ? "JobNimbus · " : ""}
                       {item.detail}
                     </p>
+                    <LeadMasterMarker activity={activityFor(leadMaster, item.phone)} />
                   </div>
                   {item.value ? <span className="hidden text-[13px] font-medium text-ink sm:inline">{item.value}</span> : null}
                   <span
