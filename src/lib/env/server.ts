@@ -158,6 +158,15 @@ const serverEnvSchema = z
     INTEGRATIONS_CALLTOOLS_ENABLED: booleanString,
     ALL_SEASON_INTAKE_SHARED_SECRET: optionalString,
     ALL_SEASON_INTAKE_COMPANY_ID: optionalUuid,
+    // Bearer token for the read-only lead export the All Season lead sheet
+    // pulls (Apps Script). Needs ALL_SEASON_INTAKE_COMPANY_ID. Off when unset.
+    ALL_SEASON_LEAD_EXPORT_TOKEN: z.preprocess(
+      (value) => value === "" ? undefined : value,
+      z.string().optional().refine(
+        (value) => value === undefined || Buffer.byteLength(value, "utf8") >= 32,
+        "All Season lead export token must be at least 32 bytes",
+      ),
+    ),
     LEADCONDUIT_ROOFING_FLOW_ID: optionalString,
     LEADCONDUIT_VIRTUAL_QUOTE_FLOW_ID: optionalString,
     LEADCONDUIT_ROOFING_WEBHOOK_TOKEN: optionalString,
