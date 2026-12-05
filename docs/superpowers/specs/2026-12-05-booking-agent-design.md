@@ -11,30 +11,17 @@ Each finding is marked **V** (verified in a source) or **A** (assumption that ne
 
 ### 1.1 The system being replaced
 
-| Finding | Mark | Source |
-| --- | --- | --- |
-| The vendor is BookingBot (also written Booking-Bot). | V | Fathom 2026-08-04 (call 772278550), 2026-11-03 (887411936), 2026-11-12 (900081346); internal access walkthrough, section 16 |
-| Lead flow today: LeadConduit to LeadMaster, then to BookingBot (AI) and a Gmail list worked by the call center. | V | Fathom 2026-08-04 at 27:33 |
-| Call center creates appointments in JobNimbus by hand. Sales reps create the job by hand after a sit. No-shows and cancellations sit on the JobNimbus calendar with no re-engagement. | V | Fathom 2026-08-04 at 08:40 to 11:43 |
-| BookingBot's list price is $2,500 a month. AllSeason pays nothing because it is helping the vendor develop the product. | V | Fathom 2026-11-03 at 69:32 |
-| BookingBot controls when a lead becomes visible to a setter, newest first. A setter clicks, the call is placed, the lead disappears until the owner's rules release it again. Setters never see the CRM. | V | Fathom 2026-11-03 at 35:07 |
-| BookingBot ties one phone number to a lead and uses it for calls and texts. AllSeason has roughly a hundred numbers on the account. | V | same, 35:07 |
-| BookingBot texts. It does not email. Its voice agents were tried and withdrawn. | V | same, 39:20 and 69:32 |
-| Texting a new lead immediately led about 30% of them to opt out before anyone called. The text was moved to about 2 pm with a self-booking link. Chris may drop texting if opt-outs continue. | V | same, 39:20 and 69:32 |
-| Lists age on a schedule: fresh for two weeks, a second list to about week six, then aged lists by year after 90 days. About 95% of sets happen in the first week. | V | same, 39:20 |
-| What Chris likes: control of when leads appear, and one consistent number. | V | same, 69:32 |
-| What Chris wants beyond it: voicemail drops, email, hidden queue so setters cannot cherry-pick, admin view of the buckets, a human-reviewed quote sent to unreached leads after 3 to 7 days with a bot following up on opens. | V | same, 35:07 to 53:32; Fathom 2026-11-05 at 38:31 to 43:29 |
-| Chris's stated position: new leads are called by people. Texting and bots are for leads that people have not reached after a week or two. | V | same, 39:20 |
-| New lead volume is about 35 a day. | V (estimate given in meeting) | Fathom 2026-11-05 at 05:02 |
-| 2Stack was to receive BookingBot access and the written list rules. | V as an action item; receipt not found | Fathom 2026-11-03 action items; Slack #morning-report 2026-11-04 and 11-05 list it as still awaited |
-| Reps see their appointment schedule in LeadMaster. | A | Christopher's notes, not found in a recording |
-| How BookingBot decides to message, its message wording, and its results by source. | Unknown | No access to the product or its data from here |
+The sourced findings (vendor capabilities, what the client likes and dislikes, cost, list rules, baseline counts), with meeting timestamps, are in a private companion document held by 2Stack. They are kept out of this public repository because they draw on client meetings. In summary:
 
-The Fathom speaker labels in the 2026-11-03 recording are unreliable (long owner monologues are attributed to other attendees). Citations use timestamps, not names.
+- The incumbent is BookingBot. Leads flow LeadConduit to LeadMaster, then to BookingBot and a manually worked list. Appointments and jobs are typed into JobNimbus by hand. No-shows and cancellations trigger nothing.
+- Its core value to the client is controlling when a setter sees a lead, and using one consistent number. It texts, does not email, and withdrew its voice agents.
+- The client's experience with texting new leads immediately was poor, and the client wants people on new leads, with texting and bots reserved for leads people have not reached.
+- The client wants voicemail drops, email, a hidden queue, an admin view of lead buckets, and a human-reviewed quote for unreached leads with automated follow-up.
+- 2Stack has not yet received access to BookingBot or the client's written list rules. How BookingBot decides to message, its wording and its results are unknown.
 
 ### 1.2 Baseline
 
-PIW mirrors LeadMaster. From 2026-11-01 to 2026-12-04 there are 2,340 lead records: 1,981 at stage LEAD, 295 OPPORTUNITY, 49 LOST, 15 WON. If OPPORTUNITY and later mean an appointment was set, that is 359 of 2,340, about 15%. This is **A**: the stage meaning is not confirmed, and disposition, source and call-attempt fields are empty in the mirror, so the figure cannot be split by source, by service, or between BookingBot and the call center. Read-only LeadMaster API access was requested on 2026-12-04 and is the unblocker for a real baseline. No cost-per-booked or show-rate baseline exists yet.
+PIW's LeadMaster mirror has about five weeks of lead records with a stage field. The meaning of the stages is not confirmed, and disposition, source and call-attempt fields are empty, so there is no trustworthy booking-rate, show-rate or cost baseline yet, and nothing can be split by source or between BookingBot and the call center. Read-only LeadMaster API access, requested 2026-12-04, is the unblocker.
 
 ### 1.3 Who owns what
 
@@ -63,7 +50,7 @@ PIW mirrors LeadMaster. From 2026-11-01 to 2026-12-04 there are 2,340 lead recor
 | Lead lists that age and release on the owner's rules | Partly (queue priority only) | Gap, not in this change |
 | Voicemail drops, email cadence, in-home capacity, LeadMaster write-back | Not present | Gap, not in this change |
 
-Production state on 2026-12-05 (read-only check of the PIW project): the setter queue is enabled, six templates are approved, and `company_sms_settings` has no row, so no AllSeason sender is bound and PIW has sent no customer text. An A2P campaign was approved on 2026-11-04; whether that registration is AllSeason's own brand in its own subaccount, as the managed-texting runbook requires, is **A**.
+Production state on 2026-12-05 (read-only check): no company sender is bound in `company_sms_settings`, so PIW has sent no customer text. Whether the client's own A2P brand and campaign exist in its own subaccount, as the managed-texting runbook requires, is **A**.
 
 ## 3. Workflow
 
@@ -119,7 +106,7 @@ flowchart TD
 
 **ADR-3. No generated wording in the first release.** Replies come from a fixed library or from sentences the company approved. This gives up fluency for a guarantee: the engine cannot state a price, warranty, credential or financing term that nobody approved. A wording check runs on every reply and is the gate a later generated-wording release would have to pass.
 
-**ADR-4. Reply-driven, not outreach-driven.** The engine answers texts. It does not start conversations. This contradicts the brief's "immediate inbound lead engagement", on purpose: AllSeason's own experience is that an immediate text cost about 30% of leads to opt-out, and its owner wants people on new leads. Outbound stays with the existing approved templates and their separate switch.
+**ADR-4. Reply-driven, not outreach-driven.** The engine answers texts. It does not start conversations. This contradicts the brief's "immediate inbound lead engagement", on purpose: the client's own experience with immediate texts was poor, and its owner wants people on new leads (private companion document). Outbound stays with the existing approved templates and their separate switch.
 
 **ADR-5. Booking goes through the existing reservation transaction.** The engine never writes an appointment. It asks for open times and asks to reserve one. The homeowner is told "booked" only when the reservation returns booked.
 
@@ -138,7 +125,7 @@ flowchart TD
 | Approved answers per company | Schema | No editing screen |
 | Decision ledger and usage view | Schema, pgTAP written | **Not run here: no Docker in this environment** |
 | Draft approval screen, exception inbox | Not built | Design in section 8 |
-| Owner-controlled lists that age and release | Not built | Needs Chris's written rules, requested 2026-11-03 |
+| Owner-controlled lists that age and release | Not built | Needs the client's written rules |
 | One number for calls and texts, click-to-call | Not built | Twilio voice or CallTools decision open |
 | Voicemail drops | Not built | Consent question in section 6 |
 | Email | Booking emails exist; cadence not built | |
@@ -161,8 +148,8 @@ This is an engineering reading, not legal advice. Items marked **Counsel** need 
 | "Stop calling" | Suppresses texts and opens a do-not-call task for a manager. PIW's suppression list is per channel and the dialer is outside PIW. | Who updates the dialer's list, and how fast. |
 | Hours | Replies outside 8 am to 9 pm company time are held, not sent. | **Counsel:** whether a reply to a homeowner's own late text may go out at once. Held by default. |
 | Frequency | Eight automatic replies per number per day, then a person. | Confirm against the registered campaign's stated volume. |
-| A2P 10DLC | Uses the company's own registered sender. No number pooling. | Confirm AllSeason's own brand and campaign exist in its own subaccount and cover conversational replies, not only reminders. BookingBot's roughly one hundred numbers is a different model. |
-| Voicemail drops | Not built. | **Counsel:** in the recording Chris says a voicemail needs no opt-out. The FCC ruled in 2022 that ringless voicemail to a mobile is a call that needs prior express consent. Do not build on the assumption that it is exempt. |
+| A2P 10DLC | Uses the company's own registered sender. No number pooling. | Confirm AllSeason's own brand and campaign exist in its own subaccount and cover conversational replies, not only reminders. The incumbent's many-number approach is a different model. |
+| Voicemail drops | Not built. | **Counsel:** the FCC ruled in 2022 that ringless voicemail to a mobile is a call that needs prior express consent. Do not build on the assumption that voicemail drops are exempt. |
 | Automated-assistant disclosure | The "who is this" reply says it is an automated scheduling assistant. | **Client:** approve the wording. |
 | Personal data to a model | With the rule interpreter, none leaves PIW. A model interpreter would receive one message's text and three flags, no name, phone or address. | Provider data-handling terms before a model is chosen. Retention period for the ledger. |
 | Prompt injection | The message is passed as data. The model has no tools and returns a label that a schema checks. The policy ignores instructions. Two attempts hand the conversation to a person. | |
@@ -226,7 +213,7 @@ Reusable as built: the engine, policy, ledger, modes, suite, usage view. Tenant 
 
 Unit economics, as a formula because the inputs are not fixed: cost per conversation = replies x segments x carrier rate + turns x tokens x model rate. With the rule interpreter the second term is zero. A small model at a few hundred tokens a turn adds a fraction of a cent. The cost that matters is setter time on handoffs, which the handoff rate measures.
 
-Pricing reference: the incumbent lists at $2,500 a month. Options are a flat platform fee, a fee per held appointment, or both. A per-held-appointment fee aligns with the product's own headline metric and with the rule that a conversation is not an outcome. Not decided.
+The incumbent's list price is in the private companion document. Options are a flat platform fee, a fee per held appointment, or both. A per-held-appointment fee aligns with the product's own headline metric and with the rule that a conversation is not an outcome. Not decided.
 
 Differentiation that is real today: one record from lead to outcome, an audit trail for every automatic decision, and a booking that cannot be claimed without existing. Differentiation that is not real yet: anything about conversion.
 
@@ -236,7 +223,7 @@ AllSeason should not fund: the model adapter beyond one provider, a second trans
 
 **Engineering.** Strong: small pure module, ports, 187 tests, hostile-interpreter run. Weak: nothing is wired, so the hard parts (transactions across the ledger, the reservation and the send; retries; the webhook's time budget) are still ahead. The SQL has not been executed. The rule interpreter is a pile of patterns that will misread real messages; it is a floor, not the product. Session state is last-write-wins and needs a per-number lock when wired. In draft mode and during quiet hours the conversation state moves forward when a reply is drafted, not when it is approved and sent, so a rejected draft leaves the state ahead of what the homeowner saw; the adapter has to reconcile that.
 
-**Chris's day.** As it stands this adds nothing to his day because nothing is on. In draft mode it adds a queue to approve. It only reduces his work in auto mode, and only for the minority of leads who text. His stated pain is controlling the humans and the lists, which this change does not touch. The list rules and the hidden queue would help him more, sooner.
+**Chris's day.** As it stands this adds nothing to his day because nothing is on. In draft mode it adds a queue to approve. It only reduces his work in auto mode, and only for the minority of leads who text. His larger need is control of the lists and the queue, which this change does not touch. The list rules and the hidden queue would help him more, sooner.
 
 **2Stack commercial.** The engine is a credible core for a product, and the audit trail is a real selling point for owners burned by vendors. It is not defensible on its own; a competitor can build the same in weeks. The defensible part is the joined record from ad to sit to sale that PIW already has. Revenue depends on proving held appointments, which needs the baseline first.
 
@@ -247,7 +234,7 @@ Changes made in response: the brief's instant-outreach requirement was dropped f
 | # | Decision | Why | Reversible |
 | --- | --- | --- | --- |
 | 1 | Extend the October booking product, do not start a new one | It already has transport, consent, reservation, queue | Yes |
-| 2 | Reply-driven only | Client's opt-out experience | Yes |
+| 2 | Reply-driven only | Client's experience with immediate texts | Yes |
 | 3 | Fixed and approved wording only | No fabricated claims | Yes |
 | 4 | Fictional company in the test suite | No real company's claims in test data | Yes |
 | 5 | Model provider left open | No evidence yet that rules are insufficient; avoids a dependency | Yes |
@@ -256,8 +243,8 @@ Changes made in response: the brief's instant-outreach requirement was dropped f
 
 ## 14. Decisions needed from people
 
-1. Chris: the written list and release rules promised on 2026-11-03, and BookingBot access.
-2. Chris: does he want a bot answering texts at all for fresh leads, or only for leads past week one or two, as he said?
+1. Chris: the written list and release rules, and BookingBot access.
+2. Chris: should the assistant answer texts from fresh leads, or only from leads past the first week or two?
 3. Chris: approved answers for price, financing, warranty, credentials, insurance, services not offered.
 4. Counsel: the items marked in section 6.
 5. Christopher: is the approved A2P campaign AllSeason's own, and does its use case cover conversational replies?
