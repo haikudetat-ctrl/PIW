@@ -27,6 +27,16 @@ import {
 } from "@/modules/marketing/google-ads/attribution";
 
 const nullableAttribution = z.string().trim().max(500).nullable();
+// TrustedForm consent certificate from the website form. LeadConduit claims it;
+// without one its TrustedForm step rejects the lead. Optional, and a malformed
+// value is dropped, never rejected, so a lead is never lost over it.
+const trustedFormCertUrl = z
+  .string()
+  .trim()
+  .regex(/^https:\/\/cert\.trustedform\.com\/[A-Za-z0-9]{20,64}$/)
+  .nullable()
+  .optional()
+  .catch(null);
 
 export const allSeasonIntakeSchema = z.object({
   submission_id: z.uuid(),
@@ -49,6 +59,7 @@ export const allSeasonIntakeSchema = z.object({
   // website minted on landing. PIW re-verifies it; an unsigned or tampered
   // token is ignored, never rejected, so a lead is never lost over it.
   ad_attribution_token: z.string().trim().min(1).max(4_000).nullable().optional().catch(null),
+  trustedform_cert_url: trustedFormCertUrl,
 });
 
 export type AllSeasonIntake = z.infer<typeof allSeasonIntakeSchema>;
@@ -76,6 +87,12 @@ type IntakeDependencies = {
     occurredAt: string;
   }) => Promise<ReservedMetaEvent | null>;
   requestDelivery?: (deliveryId: string) => Promise<void>;
+  /**
+   * Stores the TrustedForm certificate on the lead before its LeadConduit
+   * delivery is sent, so the delivery carries trustedform_cert_url. Best
+   * effort: a failure is reported and the lead still goes out.
+   */
+  recordTrustedFormCertificate?: (input: {leadId: string; certificateUrl: string}) => Promise<void>;
   // Website leads routed to ActiveProspect. Best effort: the five-minute
   // distribution sweeper still picks up anything this misses.
   requestWebLeadDistribution?: (leadId: string) => Promise<void>;
@@ -96,6 +113,22 @@ async function recordAdAttributionAfterAcceptance(
   if (!dependencies.recordAdAttribution) return;
   try {
     await dependencies.recordAdAttribution({leadId, payload});
+  } catch (error) {
+    (dependencies.reportError ?? console.error)(error);
+  }
+}
+
+async function recordTrustedFormCertificateAfterAcceptance(
+  leadId: string,
+  payload: AllSeasonIntake,
+  dependencies: IntakeDependencies,
+) {
+  if (!payload.trustedform_cert_url || !dependencies.recordTrustedFormCertificate) return;
+  try {
+    await dependencies.recordTrustedFormCertificate({
+      leadId,
+      certificateUrl: payload.trustedform_cert_url,
+    });
   } catch (error) {
     (dependencies.reportError ?? console.error)(error);
   }
@@ -187,6 +220,7 @@ export async function handleAllSeasonIntakeRequest(
       payload = { ...payload, address: canonicalAddress };
     }
     const accepted = await dependencies.accept(payload);
+    await recordTrustedFormCertificateAfterAcceptance(accepted.leadId, payload, dependencies);
     await requestWebLeadDistributionAfterAcceptance(accepted.leadId, dependencies);
     await recordAdAttributionAfterAcceptance(accepted.leadId, payload, dependencies);
     const metaEvent = await reserveMetaLeadAfterAcceptance({
@@ -282,6 +316,16 @@ export async function POST(request: NextRequest) {
         submittedAt: payload.submittedAt,
         now: new Date(),
       }));
+    },
+    recordTrustedFormCertificate: async ({leadId, certificateUrl}) => {
+      // Never overwrite a certificate already on the lead (a resubmission).
+      const {error} = await service
+        .from("leads")
+        .update({trustedform_url: certificateUrl})
+        .eq("company_id", companyId)
+        .eq("id", leadId)
+        .is("trustedform_url", null);
+      if (error) throw new Error("Failed to record TrustedForm certificate");
     },
     requestWebLeadDistribution: routeWebsiteLead
       ? async (leadId) => {

@@ -130,6 +130,86 @@ describe("All Season lead intake", () => {
     expect(calls).toEqual(["accept", "distribute:22222222-2222-4222-8222-222222222222"]);
   });
 
+  test("stores the TrustedForm certificate before requesting distribution", async () => {
+    const calls: string[] = [];
+    const certificateUrl = "https://cert.trustedform.com/0123456789abcdef0123456789abcdef01234567";
+    const recordTrustedFormCertificate = vi.fn(async (input: {leadId: string; certificateUrl: string}) => {
+      calls.push(`cert:${input.certificateUrl}`);
+    });
+
+    const response = await handleAllSeasonIntakeRequest(
+      request({...validPayload, trustedform_cert_url: certificateUrl}),
+      {
+        expectedSecret: "shared-secret",
+        accept: async () => {
+          calls.push("accept");
+          return {leadId: "22222222-2222-4222-8222-222222222222", duplicate: false};
+        },
+        recordTrustedFormCertificate,
+        requestWebLeadDistribution: async () => {
+          calls.push("distribute");
+        },
+      },
+    );
+
+    expect(response.status).toBe(202);
+    expect(calls).toEqual(["accept", `cert:${certificateUrl}`, "distribute"]);
+    expect(recordTrustedFormCertificate).toHaveBeenCalledWith({
+      leadId: "22222222-2222-4222-8222-222222222222",
+      certificateUrl,
+    });
+  });
+
+  test.each([
+    undefined,
+    null,
+    "",
+    "https://evil.example/0123456789abcdef0123456789abcdef01234567",
+    "http://cert.trustedform.com/0123456789abcdef0123456789abcdef01234567",
+    42,
+  ])("accepts the lead and records no certificate for %s", async (value) => {
+    const accept = vi.fn(async () => ({
+      leadId: "22222222-2222-4222-8222-222222222222",
+      duplicate: false,
+    }));
+    const recordTrustedFormCertificate = vi.fn();
+
+    const response = await handleAllSeasonIntakeRequest(
+      request({...validPayload, trustedform_cert_url: value}),
+      {expectedSecret: "shared-secret", accept, recordTrustedFormCertificate},
+    );
+
+    expect(response.status).toBe(202);
+    expect(accept).toHaveBeenCalled();
+    expect(recordTrustedFormCertificate).not.toHaveBeenCalled();
+  });
+
+  test("still distributes the lead when storing the certificate fails", async () => {
+    const reportError = vi.fn();
+    const certificateError = new Error("database unavailable");
+    const requestWebLeadDistribution = vi.fn(async () => undefined);
+
+    const response = await handleAllSeasonIntakeRequest(
+      request({
+        ...validPayload,
+        trustedform_cert_url: "https://cert.trustedform.com/0123456789abcdef0123456789abcdef01234567",
+      }),
+      {
+        expectedSecret: "shared-secret",
+        accept: async () => ({leadId: "22222222-2222-4222-8222-222222222222", duplicate: false}),
+        recordTrustedFormCertificate: async () => {
+          throw certificateError;
+        },
+        requestWebLeadDistribution,
+        reportError,
+      },
+    );
+
+    expect(response.status).toBe(202);
+    expect(reportError).toHaveBeenCalledWith(certificateError);
+    expect(requestWebLeadDistribution).toHaveBeenCalled();
+  });
+
   test("still accepts the lead when the immediate distribution request fails", async () => {
     const reportError = vi.fn();
     const dispatchError = new Error("Inngest is unavailable");
