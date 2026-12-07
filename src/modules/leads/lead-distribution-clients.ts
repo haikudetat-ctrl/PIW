@@ -19,7 +19,8 @@ const LEADCONDUIT_SUBMISSION_URLS: Record<LeadConduitSubmissionTarget, string> =
   secondary: "https://app.leadconduit.com/flows/68d597a7e5a45ce2a9c822fe/sources/6a999da372afc3570dc712a1/submit",
 };
 const RESEND_EMAIL_URL = "https://api.resend.com/emails";
-const INTERNAL_RECIPIENT = "roofingleads@allseason.solar";
+// Every internal lead alert goes to both AllSeason inboxes.
+const INTERNAL_RECIPIENTS = ["roofingleads@allseason.solar", "allseasonsolar@ymail.com"];
 const REQUEST_TIMEOUT_MS = 10_000;
 
 type Fetcher = typeof fetch;
@@ -116,7 +117,7 @@ export class ResendLeadNotificationClient {
         },
         body: JSON.stringify({
           from: `All Season Roofing <${this.configuration.fromEmail}>`,
-          to: [INTERNAL_RECIPIENT],
+          to: INTERNAL_RECIPIENTS,
           subject: email.subject,
           text: email.text,
         }),
