@@ -112,7 +112,7 @@ describe("lead distribution clients", () => {
       headers: expect.objectContaining({"Idempotency-Key": `lead-notification/${lead.id}`}),
     }));
     const body = JSON.parse(capturedInit?.body as string);
-    expect(body.to).toEqual(["roofingleads@allseason.solar"]);
+    expect(body.to).toEqual(["roofingleads@allseason.solar", "allseasonsolar@ymail.com"]);
     expect(body.text).toContain("Meta30");
   });
 
@@ -133,7 +133,7 @@ describe("lead distribution clients", () => {
 
       await expect(client.send(lead, source)).resolves.toMatchObject({status: "sent", externalId: "email-456"});
       const body = JSON.parse(capturedInit?.body as string);
-      expect(body.to).toEqual(["roofingleads@allseason.solar"]);
+      expect(body.to).toEqual(["roofingleads@allseason.solar", "allseasonsolar@ymail.com"]);
       expect(body.subject).toBe(`[${source}] New lead — Jordan Rivera`);
     },
   );
