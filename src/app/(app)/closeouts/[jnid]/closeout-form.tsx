@@ -21,6 +21,8 @@ export type CloseoutFormProps = {
     punchItems: string | null;
     productionNotes: string | null;
     featureNote: string | null;
+    replacementReason: string | null;
+    crewFindings: string | null;
     selectedPhotoJnids: string[];
     homeownerUnavailableReason: string | null;
     photosStatus: string;
@@ -262,6 +264,27 @@ export function CloseoutForm(props: CloseoutFormProps) {
           <label className={labelClasses}>
             Production notes (internal)
             <textarea name="production_notes" rows={3} maxLength={4000} defaultValue={closeout.productionNotes ?? ""} className={inputClasses} />
+          </label>
+          <label className={labelClasses}>
+            Why did the homeowner replace the roof? Used for marketing posts if they allow photos
+            <input
+              name="replacement_reason"
+              maxLength={280}
+              defaultValue={closeout.replacementReason ?? ""}
+              className={inputClasses}
+              placeholder="Leak over the kitchen after the last storm, roof was 22 years old"
+            />
+          </label>
+          <label className={labelClasses}>
+            What did the crew find once the old roof was off, and what did they do about it?
+            <textarea
+              name="crew_findings"
+              maxLength={500}
+              rows={2}
+              defaultValue={closeout.crewFindings ?? ""}
+              className={inputClasses}
+              placeholder="Rotted decking around the chimney from old flashing. Replaced the wood and reflashed it."
+            />
           </label>
           <label className={labelClasses}>
             One line about this job, for the project page if the homeowner allows photos

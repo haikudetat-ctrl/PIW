@@ -2584,9 +2584,12 @@ export type Database = {
           company_id: string
           created_at: string
           id: string
+          image_alt_text: string | null
+          meta_description: string | null
           model: string | null
           reviewed_at: string | null
           reviewed_by: string | null
+          slug: string | null
           source: string
           status: string
           title: string | null
@@ -2601,9 +2604,12 @@ export type Database = {
           company_id: string
           created_at?: string
           id?: string
+          image_alt_text?: string | null
+          meta_description?: string | null
           model?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          slug?: string | null
           source: string
           status?: string
           title?: string | null
@@ -2618,9 +2624,12 @@ export type Database = {
           company_id?: string
           created_at?: string
           id?: string
+          image_alt_text?: string | null
+          meta_description?: string | null
           model?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          slug?: string | null
           source?: string
           status?: string
           title?: string | null
@@ -2779,6 +2788,7 @@ export type Database = {
           company_id: string
           completed_status_name: string
           content_call_to_action: string | null
+          content_company_facts: string | null
           content_link: string | null
           content_voice: string | null
           delivery_receipt_pattern: string
@@ -2791,6 +2801,7 @@ export type Database = {
           company_id: string
           completed_status_name?: string
           content_call_to_action?: string | null
+          content_company_facts?: string | null
           content_link?: string | null
           content_voice?: string | null
           delivery_receipt_pattern?: string
@@ -2803,6 +2814,7 @@ export type Database = {
           company_id?: string
           completed_status_name?: string
           content_call_to_action?: string | null
+          content_company_facts?: string | null
           content_link?: string | null
           content_voice?: string | null
           delivery_receipt_pattern?: string
@@ -2832,6 +2844,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           crew: string | null
+          crew_findings: string | null
           decking_sheets_replaced: number | null
           feature_note: string | null
           homeowner_name: string | null
@@ -2855,6 +2868,7 @@ export type Database = {
           prefill: Json
           production_notes: string | null
           punch_items: string | null
+          replacement_reason: string | null
           review_request_ok: boolean | null
           selected_photo_jnids: string[]
           squares_installed: number | null
@@ -2875,6 +2889,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           crew?: string | null
+          crew_findings?: string | null
           decking_sheets_replaced?: number | null
           feature_note?: string | null
           homeowner_name?: string | null
@@ -2898,6 +2913,7 @@ export type Database = {
           prefill?: Json
           production_notes?: string | null
           punch_items?: string | null
+          replacement_reason?: string | null
           review_request_ok?: boolean | null
           selected_photo_jnids?: string[]
           squares_installed?: number | null
@@ -2918,6 +2934,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           crew?: string | null
+          crew_findings?: string | null
           decking_sheets_replaced?: number | null
           feature_note?: string | null
           homeowner_name?: string | null
@@ -2941,6 +2958,7 @@ export type Database = {
           prefill?: Json
           production_notes?: string | null
           punch_items?: string | null
+          replacement_reason?: string | null
           review_request_ok?: boolean | null
           selected_photo_jnids?: string[]
           squares_installed?: number | null
@@ -9028,6 +9046,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           crew: string | null
+          crew_findings: string | null
           decking_sheets_replaced: number | null
           feature_note: string | null
           homeowner_name: string | null
@@ -9051,6 +9070,7 @@ export type Database = {
           prefill: Json
           production_notes: string | null
           punch_items: string | null
+          replacement_reason: string | null
           review_request_ok: boolean | null
           selected_photo_jnids: string[]
           squares_installed: number | null
@@ -9080,6 +9100,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           crew: string | null
+          crew_findings: string | null
           decking_sheets_replaced: number | null
           feature_note: string | null
           homeowner_name: string | null
@@ -9103,6 +9124,7 @@ export type Database = {
           prefill: Json
           production_notes: string | null
           punch_items: string | null
+          replacement_reason: string | null
           review_request_ok: boolean | null
           selected_photo_jnids: string[]
           squares_installed: number | null
@@ -9975,6 +9997,10 @@ export type Database = {
         }
         Returns: number
       }
+      redraft_job_closeout_content: {
+        Args: { p_closeout_id: string }
+        Returns: undefined
+      }
       refresh_customer_journey: {
         Args: { p_company_id: string }
         Returns: Json
@@ -10268,10 +10294,21 @@ export type Database = {
           p_body: string
           p_draft_id: string
           p_expected_version: number
+          p_image_alt_text?: string
+          p_meta_description?: string
+          p_slug?: string
           p_status: string
           p_title: string
         }
         Returns: number
+      }
+      save_job_closeout_story: {
+        Args: {
+          p_closeout_id: string
+          p_crew_findings: string
+          p_replacement_reason: string
+        }
+        Returns: undefined
       }
       save_property_preview_email: {
         Args: {

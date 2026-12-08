@@ -19,7 +19,12 @@ export type ContentOutcome = "drafted" | "skipped_no_town";
 export function briefInputFromCloseout(
   closeout: CloseoutRow,
   companyName: string | null,
-  settings: { content_voice: string | null; content_call_to_action: string | null; content_link: string | null } | null,
+  settings: {
+    content_voice: string | null;
+    content_call_to_action: string | null;
+    content_link: string | null;
+    content_company_facts: string | null;
+  } | null,
 ): BriefInput {
   const prefill = parsePrefill(closeout.prefill);
   return {
@@ -40,17 +45,24 @@ export function briefInputFromCloseout(
       layersRemoved: closeout.layers_removed,
       deckingSheetsReplaced: closeout.decking_sheets_replaced,
       featureNote: closeout.feature_note,
+      replacementReason: closeout.replacement_reason,
+      crewFindings: closeout.crew_findings,
       homeownerName: closeout.homeowner_name,
       selectedPhotoCount: closeout.selected_photo_jnids.length,
     },
     roofrPitch12: prefill.roofr?.pitch_12 ?? null,
     settings: settings
-      ? { voice: settings.content_voice, callToAction: settings.content_call_to_action, link: settings.content_link }
+      ? {
+          voice: settings.content_voice,
+          callToAction: settings.content_call_to_action,
+          link: settings.content_link,
+          companyFacts: settings.content_company_facts,
+        }
       : null,
   };
 }
 
-// Drafts the three marketing pieces for one claimed closeout and marks it
+// Drafts the marketing pieces for one claimed closeout and marks it
 // done. The claim only hands out submitted closeouts with photo permission;
 // this checks again so a closeout that changed since is never drafted.
 export async function draftCloseoutContent(
@@ -66,7 +78,7 @@ export async function draftCloseoutContent(
     database.from("companies").select("name").eq("id", closeout.company_id).maybeSingle(),
     database
       .from("job_closeout_settings")
-      .select("content_voice, content_call_to_action, content_link")
+      .select("content_voice, content_call_to_action, content_link, content_company_facts")
       .eq("company_id", closeout.company_id)
       .maybeSingle(),
   ]);
@@ -98,6 +110,9 @@ export async function draftCloseoutContent(
       channel: draft.channel,
       title: draft.title,
       body: draft.body,
+      meta_description: draft.metaDescription,
+      slug: draft.slug,
+      image_alt_text: draft.imageAltText,
       source: draft.source,
       model: draft.model,
     })),

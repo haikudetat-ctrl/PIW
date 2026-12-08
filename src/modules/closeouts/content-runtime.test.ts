@@ -23,6 +23,8 @@ function closeout(overrides: Partial<Row> = {}): Row {
     layers_removed: 1,
     decking_sheets_replaced: 0,
     feature_note: null,
+    replacement_reason: "A leak over the kitchen after a storm.",
+    crew_findings: null,
     homeowner_name: "Dana Whitfield",
     selected_photo_jnids: ["a", "b"],
     ...overrides,
@@ -42,7 +44,12 @@ function fakeDatabase(options: { town?: boolean } = {}) {
           select: () => ({
             eq: () => ({
               maybeSingle: async () => ({
-                data: { content_voice: null, content_call_to_action: "Get My Free Roof Estimate", content_link: null },
+                data: {
+                  content_voice: null,
+                  content_call_to_action: "Get My Free Roof Estimate",
+                  content_link: null,
+                  content_company_facts: null,
+                },
                 error: null,
               }),
             }),
@@ -86,6 +93,14 @@ describe("draftCloseoutContent", () => {
     expect(text).not.toContain("Maple");
     expect(updates[0]?.content_drafted_at).toEqual(expect.any(String));
     expect(updates[0]?.content_error).toBeNull();
+    expect(upserts[0]?.rows[0]?.slug).toBe("roof-replacement-linwood-nj-december-2026");
+  });
+
+  it("writes only the short posts, with a note, when the closeout has no story", async () => {
+    const { database, upserts, updates } = fakeDatabase();
+    await draftCloseoutContent(database, closeout({ replacement_reason: null }), {});
+    expect(upserts[0]?.rows.map((row) => row.channel)).toEqual(["facebook", "google_business"]);
+    expect(updates[0]?.content_error).toContain("No website post was drafted");
   });
 
   it("refuses a closeout whose homeowner declined photos", async () => {

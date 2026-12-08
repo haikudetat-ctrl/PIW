@@ -91,6 +91,8 @@ export const closeoutFieldsSchema = z
     punch_items: optionalText(2000),
     production_notes: optionalText(4000),
     feature_note: optionalText(280),
+    replacement_reason: optionalText(280),
+    crew_findings: optionalText(500),
     selected_photo_jnids: z.array(z.string().min(1).max(64)).max(CLOSEOUT_PACKAGE_PHOTO_LIMIT).default([]),
     homeowner_unavailable_reason: optionalText(500),
   })
@@ -129,6 +131,8 @@ export function parseCloseoutForm(formData: FormData, jobType: string | null): C
     punch_items: text("punch_items"),
     production_notes: text("production_notes"),
     feature_note: text("feature_note"),
+    replacement_reason: text("replacement_reason"),
+    crew_findings: text("crew_findings"),
     selected_photo_jnids: formData.getAll("photo").filter((value): value is string => typeof value === "string"),
     homeowner_unavailable_reason: text("homeowner_unavailable_reason"),
   });
