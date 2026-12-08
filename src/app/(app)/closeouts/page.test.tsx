@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const queue = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[] }));
 
@@ -12,7 +12,27 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
 }));
 
+const notFound = vi.hoisted(() =>
+  vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+);
+vi.mock("next/navigation", () => ({ notFound }));
+
 const { default: CloseoutsPage } = await import("./page");
+
+beforeEach(() => {
+  vi.stubEnv("JOB_CLOSEOUTS_ENABLED", "true");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+test("is not found while closeouts are switched off", async () => {
+  vi.stubEnv("JOB_CLOSEOUTS_ENABLED", "false");
+  await expect(CloseoutsPage()).rejects.toThrow("NEXT_NOT_FOUND");
+});
 
 function row(overrides: Record<string, unknown>) {
   return {

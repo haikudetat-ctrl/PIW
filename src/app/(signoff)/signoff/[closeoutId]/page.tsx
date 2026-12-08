@@ -11,6 +11,7 @@ import {
 } from "@/domain/closeouts";
 import { canUseCrm, parseMyAccess } from "@/lib/auth/access";
 import { createServerClient } from "@/lib/supabase/server";
+import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 import { SignoffForm } from "./signoff-form";
 
 // The homeowner-facing screen, opened on the production manager's phone at
@@ -32,6 +33,7 @@ function Shell({ companyName, children }: { companyName: string; children: React
 }
 
 export default async function SignoffPage({ params }: { params: Promise<{ closeoutId: string }> }) {
+  if (!jobCloseoutsEnabled()) notFound();
   const { closeoutId } = await params;
   const supabase = await createServerClient();
   const {

@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { isPreSaleStatus } from "@/domain/closeouts";
 import { createServerClient } from "@/lib/supabase/server";
+import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 
 type QueueRow = {
   job_jnid: string;
@@ -87,6 +89,7 @@ function QueueList({ rows, empty }: { rows: QueueRow[]; empty: string }) {
 }
 
 export default async function CloseoutsPage() {
+  if (!jobCloseoutsEnabled()) notFound();
   const supabase = await createServerClient();
   const { data, error } = await supabase.rpc("list_job_closeout_queue", { p_days: 60 });
   if (error) throw new Error("Failed to load the closeout queue");

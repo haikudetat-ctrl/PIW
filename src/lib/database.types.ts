@@ -2453,6 +2453,7 @@ export type Database = {
           jnid: string
           pages: number | null
           projected_at: string
+          related_contact_jnid: string | null
           related_job_jnid: string | null
           size: number | null
         }
@@ -2465,6 +2466,7 @@ export type Database = {
           jnid: string
           pages?: number | null
           projected_at?: string
+          related_contact_jnid?: string | null
           related_job_jnid?: string | null
           size?: number | null
         }
@@ -2477,6 +2479,7 @@ export type Database = {
           jnid?: string
           pages?: number | null
           projected_at?: string
+          related_contact_jnid?: string | null
           related_job_jnid?: string | null
           size?: number | null
         }
@@ -3213,60 +3216,81 @@ export type Database = {
           api_calls: number
           area_weighted_pitch_12: number | null
           company_id: string
+          eaves_ft: number | null
           facets: number | null
           file_jnid: string
           flat_squares: number | null
+          hips_ft: number | null
           job_jnid: string
           max_pitch_12: number | null
           outcome: string
           pitch_area: Json
           predominant_pitch_12: number | null
           processed_at: string
+          rakes_ft: number | null
           rate_limit_response_count: number
+          ridges_ft: number | null
+          step_flashing_ft: number | null
           total_squares: number | null
           transient_error_count: number
           two_layer_squares: number | null
           two_story_squares: number | null
+          valleys_ft: number | null
+          wall_flashing_ft: number | null
           waste_ladder: Json
         }
         Insert: {
           api_calls?: number
           area_weighted_pitch_12?: number | null
           company_id: string
+          eaves_ft?: number | null
           facets?: number | null
           file_jnid: string
           flat_squares?: number | null
+          hips_ft?: number | null
           job_jnid: string
           max_pitch_12?: number | null
           outcome: string
           pitch_area?: Json
           predominant_pitch_12?: number | null
           processed_at?: string
+          rakes_ft?: number | null
           rate_limit_response_count?: number
+          ridges_ft?: number | null
+          step_flashing_ft?: number | null
           total_squares?: number | null
           transient_error_count?: number
           two_layer_squares?: number | null
           two_story_squares?: number | null
+          valleys_ft?: number | null
+          wall_flashing_ft?: number | null
           waste_ladder?: Json
         }
         Update: {
           api_calls?: number
           area_weighted_pitch_12?: number | null
           company_id?: string
+          eaves_ft?: number | null
           facets?: number | null
           file_jnid?: string
           flat_squares?: number | null
+          hips_ft?: number | null
           job_jnid?: string
           max_pitch_12?: number | null
           outcome?: string
           pitch_area?: Json
           predominant_pitch_12?: number | null
           processed_at?: string
+          rakes_ft?: number | null
           rate_limit_response_count?: number
+          ridges_ft?: number | null
+          step_flashing_ft?: number | null
           total_squares?: number | null
           transient_error_count?: number
           two_layer_squares?: number | null
           two_story_squares?: number | null
+          valleys_ft?: number | null
+          wall_flashing_ft?: number | null
           waste_ladder?: Json
         }
         Relationships: [
@@ -3276,6 +3300,13 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "jn_files"
             referencedColumns: ["company_id", "jnid"]
+          },
+          {
+            foreignKeyName: "jobnimbus_roofr_reports_company_id_file_jnid_fkey"
+            columns: ["company_id", "file_jnid"]
+            isOneToOne: true
+            referencedRelation: "jobnimbus_roofr_report_candidates"
+            referencedColumns: ["company_id", "file_jnid"]
           },
         ]
       }
@@ -3773,7 +3804,7 @@ export type Database = {
           last_error: string | null
           lead_id: string
           outcome: string | null
-          pipeline_run_id: string
+          pipeline_run_id: string | null
           sent_at: string | null
           source_label: string
           status: string
@@ -3791,7 +3822,7 @@ export type Database = {
           last_error?: string | null
           lead_id: string
           outcome?: string | null
-          pipeline_run_id: string
+          pipeline_run_id?: string | null
           sent_at?: string | null
           source_label: string
           status?: string
@@ -3809,7 +3840,7 @@ export type Database = {
           last_error?: string | null
           lead_id?: string
           outcome?: string | null
-          pipeline_run_id?: string
+          pipeline_run_id?: string | null
           sent_at?: string | null
           source_label?: string
           status?: string
@@ -4349,9 +4380,62 @@ export type Database = {
           },
         ]
       }
-      leadmaster_records: {
+      leadmaster_record_events: {
         Row: {
           company_id: string
+          event: string
+          field: string
+          id: string
+          new_value: string | null
+          observed_at: string
+          old_value: string | null
+          phone_normalized: string | null
+          record_id: string
+          record_kind: string
+          source: string
+        }
+        Insert: {
+          company_id: string
+          event: string
+          field: string
+          id?: string
+          new_value?: string | null
+          observed_at?: string
+          old_value?: string | null
+          phone_normalized?: string | null
+          record_id: string
+          record_kind: string
+          source: string
+        }
+        Update: {
+          company_id?: string
+          event?: string
+          field?: string
+          id?: string
+          new_value?: string | null
+          observed_at?: string
+          old_value?: string | null
+          phone_normalized?: string | null
+          record_id?: string
+          record_kind?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leadmaster_record_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leadmaster_records: {
+        Row: {
+          call_attempts: number | null
+          campaign: string | null
+          company_id: string
+          contact_name: string | null
           disposition: string | null
           email_normalized: string | null
           entered_at: string
@@ -4368,11 +4452,18 @@ export type Database = {
           recdno: string | null
           record_id: string
           record_kind: string
+          rep_notes: string | null
+          sales_rep: string | null
+          source: string
+          stage: string | null
           vendor_updated_at: string | null
           workgroup: string | null
         }
         Insert: {
+          call_attempts?: number | null
+          campaign?: string | null
           company_id: string
+          contact_name?: string | null
           disposition?: string | null
           email_normalized?: string | null
           entered_at: string
@@ -4389,11 +4480,18 @@ export type Database = {
           recdno?: string | null
           record_id: string
           record_kind: string
+          rep_notes?: string | null
+          sales_rep?: string | null
+          source?: string
+          stage?: string | null
           vendor_updated_at?: string | null
           workgroup?: string | null
         }
         Update: {
+          call_attempts?: number | null
+          campaign?: string | null
           company_id?: string
+          contact_name?: string | null
           disposition?: string | null
           email_normalized?: string | null
           entered_at?: string
@@ -4410,6 +4508,10 @@ export type Database = {
           recdno?: string | null
           record_id?: string
           record_kind?: string
+          rep_notes?: string | null
+          sales_rep?: string | null
+          source?: string
+          stage?: string | null
           vendor_updated_at?: string | null
           workgroup?: string | null
         }
@@ -4617,6 +4719,78 @@ export type Database = {
           },
         ]
       }
+      meta_crm_event_deliveries: {
+        Row: {
+          attempt_count: number
+          company_id: string
+          created_at: string
+          event_time: string
+          form_lead_id: string
+          id: string
+          last_attempted_at: string | null
+          last_error_category: string | null
+          meta_http_status: number | null
+          meta_trace_id: string | null
+          sent_at: string | null
+          stage: string
+          stage_source: string
+          status: string
+          updated_at: string
+          value: number | null
+        }
+        Insert: {
+          attempt_count?: number
+          company_id: string
+          created_at?: string
+          event_time: string
+          form_lead_id: string
+          id?: string
+          last_attempted_at?: string | null
+          last_error_category?: string | null
+          meta_http_status?: number | null
+          meta_trace_id?: string | null
+          sent_at?: string | null
+          stage: string
+          stage_source: string
+          status?: string
+          updated_at?: string
+          value?: number | null
+        }
+        Update: {
+          attempt_count?: number
+          company_id?: string
+          created_at?: string
+          event_time?: string
+          form_lead_id?: string
+          id?: string
+          last_attempted_at?: string | null
+          last_error_category?: string | null
+          meta_http_status?: number | null
+          meta_trace_id?: string | null
+          sent_at?: string | null
+          stage?: string
+          stage_source?: string
+          status?: string
+          updated_at?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_crm_event_deliveries_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_crm_event_deliveries_form_lead_id_fkey"
+            columns: ["form_lead_id"]
+            isOneToOne: false
+            referencedRelation: "meta_instant_form_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meta_event_deliveries: {
         Row: {
           assessment_id: string | null
@@ -4698,6 +4872,99 @@ export type Database = {
           },
           {
             foreignKeyName: "meta_event_deliveries_company_id_lead_id_fkey"
+            columns: ["company_id", "lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["company_id", "id"]
+          },
+        ]
+      }
+      meta_instant_form_leads: {
+        Row: {
+          ad_id: string | null
+          ad_name: string | null
+          adset_id: string | null
+          adset_name: string | null
+          campaign_id: string | null
+          campaign_name: string | null
+          company_id: string
+          email_normalized: string | null
+          field_data: Json
+          form_id: string
+          id: string
+          imported_at: string
+          is_organic: boolean | null
+          lead_id: string | null
+          meta_created_at: string
+          meta_lead_id: string
+          ownership: string
+          page_id: string | null
+          phone_e164: string | null
+          platform: string | null
+          state_code: string | null
+          updated_at: string
+          zip: string | null
+        }
+        Insert: {
+          ad_id?: string | null
+          ad_name?: string | null
+          adset_id?: string | null
+          adset_name?: string | null
+          campaign_id?: string | null
+          campaign_name?: string | null
+          company_id: string
+          email_normalized?: string | null
+          field_data: Json
+          form_id: string
+          id?: string
+          imported_at?: string
+          is_organic?: boolean | null
+          lead_id?: string | null
+          meta_created_at: string
+          meta_lead_id: string
+          ownership?: string
+          page_id?: string | null
+          phone_e164?: string | null
+          platform?: string | null
+          state_code?: string | null
+          updated_at?: string
+          zip?: string | null
+        }
+        Update: {
+          ad_id?: string | null
+          ad_name?: string | null
+          adset_id?: string | null
+          adset_name?: string | null
+          campaign_id?: string | null
+          campaign_name?: string | null
+          company_id?: string
+          email_normalized?: string | null
+          field_data?: Json
+          form_id?: string
+          id?: string
+          imported_at?: string
+          is_organic?: boolean | null
+          lead_id?: string | null
+          meta_created_at?: string
+          meta_lead_id?: string
+          ownership?: string
+          page_id?: string | null
+          phone_e164?: string | null
+          platform?: string | null
+          state_code?: string | null
+          updated_at?: string
+          zip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_instant_form_leads_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_instant_form_leads_company_id_lead_id_fkey"
             columns: ["company_id", "lead_id"]
             isOneToOne: false
             referencedRelation: "leads"
@@ -6401,6 +6668,105 @@ export type Database = {
           },
         ]
       }
+      roof_auto_drafts: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          attempts: number
+          claimed_at: string | null
+          company_id: string
+          created_at: string
+          engine: string | null
+          error_category: string | null
+          first_attempt_at: string | null
+          id: string
+          lead_id: string | null
+          leadconduit_event_id: string | null
+          next_attempt_at: string
+          roof_measurement_id: string | null
+          source: string
+          source_lead_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          attempts?: number
+          claimed_at?: string | null
+          company_id: string
+          created_at?: string
+          engine?: string | null
+          error_category?: string | null
+          first_attempt_at?: string | null
+          id?: string
+          lead_id?: string | null
+          leadconduit_event_id?: string | null
+          next_attempt_at?: string
+          roof_measurement_id?: string | null
+          source: string
+          source_lead_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          attempts?: number
+          claimed_at?: string | null
+          company_id?: string
+          created_at?: string
+          engine?: string | null
+          error_category?: string | null
+          first_attempt_at?: string | null
+          id?: string
+          lead_id?: string | null
+          leadconduit_event_id?: string | null
+          next_attempt_at?: string
+          roof_measurement_id?: string | null
+          source?: string
+          source_lead_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roof_auto_drafts_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "admin_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_lead_fkey"
+            columns: ["company_id", "lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["company_id", "id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_leadconduit_event_id_fkey"
+            columns: ["leadconduit_event_id"]
+            isOneToOne: false
+            referencedRelation: "leadconduit_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_auto_drafts_roof_measurement_id_fkey"
+            columns: ["roof_measurement_id"]
+            isOneToOne: false
+            referencedRelation: "roof_measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roof_estimate_packages: {
         Row: {
           calculated_at: string
@@ -6678,6 +7044,112 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["company_id", "id"]
+          },
+        ]
+      }
+      roof_measurements: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          drawing: Json
+          engine: string | null
+          id: string
+          job_jnid: string | null
+          latitude: number
+          lengths_ft: Json
+          longitude: number
+          measured: Json | null
+          origin: string
+          predominant_pitch_rise: number | null
+          review_flags: Json
+          reviewed_at: string | null
+          reviewed_by: string | null
+          solar_building_name: string | null
+          solar_imagery_date: string | null
+          solar_response: Json | null
+          squares: number
+          stories: string | null
+          total_sloped_sqft: number
+          updated_at: string
+          waste_percent: number | null
+        }
+        Insert: {
+          address: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          drawing: Json
+          engine?: string | null
+          id?: string
+          job_jnid?: string | null
+          latitude: number
+          lengths_ft?: Json
+          longitude: number
+          measured?: Json | null
+          origin?: string
+          predominant_pitch_rise?: number | null
+          review_flags?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          solar_building_name?: string | null
+          solar_imagery_date?: string | null
+          solar_response?: Json | null
+          squares: number
+          stories?: string | null
+          total_sloped_sqft: number
+          updated_at?: string
+          waste_percent?: number | null
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          drawing?: Json
+          engine?: string | null
+          id?: string
+          job_jnid?: string | null
+          latitude?: number
+          lengths_ft?: Json
+          longitude?: number
+          measured?: Json | null
+          origin?: string
+          predominant_pitch_rise?: number | null
+          review_flags?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          solar_building_name?: string | null
+          solar_imagery_date?: string | null
+          solar_response?: Json | null
+          squares?: number
+          stories?: string | null
+          total_sloped_sqft?: number
+          updated_at?: string
+          waste_percent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roof_measurements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_measurements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "admin_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_measurements_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "admin_profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -8013,19 +8485,26 @@ export type Database = {
         Row: {
           area_weighted_pitch_12: number | null
           company_id: string | null
+          eaves_ft: number | null
           facets: number | null
           file_jnid: string | null
           filename: string | null
           flat_squares: number | null
+          hips_ft: number | null
           job_jnid: string | null
           max_pitch_12: number | null
           pitch_area: Json | null
           predominant_pitch_12: number | null
           processed_at: string | null
+          rakes_ft: number | null
           report_created_at: string | null
+          ridges_ft: number | null
+          step_flashing_ft: number | null
           total_squares: number | null
           two_layer_squares: number | null
           two_story_squares: number | null
+          valleys_ft: number | null
+          wall_flashing_ft: number | null
           waste_ladder: Json | null
         }
         Relationships: [
@@ -8035,6 +8514,13 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "jn_files"
             referencedColumns: ["company_id", "jnid"]
+          },
+          {
+            foreignKeyName: "jobnimbus_roofr_reports_company_id_file_jnid_fkey"
+            columns: ["company_id", "file_jnid"]
+            isOneToOne: true
+            referencedRelation: "jobnimbus_roofr_report_candidates"
+            referencedColumns: ["company_id", "file_jnid"]
           },
         ]
       }
@@ -8054,6 +8540,25 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "jobnimbus_jobs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobnimbus_roofr_report_candidates: {
+        Row: {
+          company_id: string | null
+          file_jnid: string | null
+          filename: string | null
+          jn_created_at: string | null
+          job_jnid: string | null
+          match_rank: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jn_files_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -8226,6 +8731,10 @@ export type Database = {
           receipt_id: string
           state: string
         }[]
+      }
+      accept_roof_auto_draft_lead: {
+        Args: { p_draft_id: string }
+        Returns: string
       }
       acknowledge_roof_assessment_result_view: {
         Args: {
@@ -8514,6 +9023,18 @@ export type Database = {
           utm_source: string
         }[]
       }
+      claim_meta_crm_event_deliveries: {
+        Args: { p_claimed_at: string; p_limit: number }
+        Returns: {
+          delivery_id: string
+          email_normalized: string
+          event_time: string
+          meta_lead_id: string
+          phone_e164: string
+          stage: string
+          value: number
+        }[]
+      }
       claim_meta_delivery: {
         Args: { p_claimed_at: string; p_delivery_id: string }
         Returns: {
@@ -8578,6 +9099,15 @@ export type Database = {
           observation_property_id: string
           outcome: string
           side_effects_applied: boolean
+        }[]
+      }
+      claim_roof_auto_drafts: {
+        Args: { p_company_id: string; p_daily_limit: number; p_limit: number }
+        Returns: {
+          address: string
+          attempts: number
+          id: string
+          source_lead_id: string
         }[]
       }
       claim_setter_callback_alerts: {
@@ -8680,7 +9210,7 @@ export type Database = {
           last_error: string | null
           lead_id: string
           outcome: string | null
-          pipeline_run_id: string
+          pipeline_run_id: string | null
           sent_at: string | null
           source_label: string
           status: string
@@ -8692,6 +9222,16 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      complete_meta_crm_event_deliveries: {
+        Args: {
+          p_completed_at: string
+          p_delivery_ids: string[]
+          p_diagnostic: string
+          p_meta_http_status: number
+          p_status: string
+        }
+        Returns: number
       }
       complete_meta_delivery: {
         Args: {
@@ -8811,6 +9351,10 @@ export type Database = {
       enqueue_google_ads_conversions: {
         Args: { p_company_id: string; p_now: string }
         Returns: Json
+      }
+      enqueue_leadconduit_roof_auto_drafts: {
+        Args: { p_company_id: string; p_limit?: number; p_since: string }
+        Returns: number
       }
       enqueue_roof_assessment_quote_pipeline_event: {
         Args: { p_attempt_id: string }
@@ -8962,6 +9506,38 @@ export type Database = {
         Returns: string
       }
       has_company_role: { Args: { p_minimum: string }; Returns: boolean }
+      import_meta_instant_form_lead: {
+        Args: {
+          p_ad_id: string
+          p_ad_name: string
+          p_adset_id: string
+          p_adset_name: string
+          p_campaign_id: string
+          p_campaign_name: string
+          p_company_id: string
+          p_email: string
+          p_email_normalized: string
+          p_field_data: Json
+          p_form_id: string
+          p_is_organic: boolean
+          p_meta_created_at: string
+          p_meta_lead_id: string
+          p_name: string
+          p_ownership: string
+          p_page_id: string
+          p_phone: string
+          p_phone_e164: string
+          p_platform: string
+          p_state_code: string
+          p_submitted_address: string
+          p_zip: string
+        }
+        Returns: {
+          form_lead_id: string
+          is_new: boolean
+          lead_id: string
+        }[]
+      }
       is_assigned_jobnimbus_rep: {
         Args: { p_company_id: string; p_sales_rep_jnid: string }
         Returns: boolean
@@ -9108,6 +9684,26 @@ export type Database = {
         Args: { p_company_id: string; p_email: string; p_phone: string }
         Returns: Record<string, unknown>
       }
+      meta_seed_audience_rows: {
+        Args: {
+          p_after_jnid: string
+          p_company_id: string
+          p_limit: number
+          p_months: number
+          p_quoted_floor_value: number
+        }
+        Returns: {
+          best_stage: string
+          contact_jnid: string
+          email_normalized: string
+          first_name: string
+          last_name: string
+          lookalike_value: number
+          phone_normalized: string
+          state_text: string
+          zip: string
+        }[]
+      }
       normalize_property_address: {
         Args: { p_address: string }
         Returns: string
@@ -9123,6 +9719,14 @@ export type Database = {
       platform_health: { Args: never; Returns: Json }
       prune_booking_attempts: { Args: never; Returns: number }
       purge_expired_click_ids: { Args: { p_now: string }; Returns: Json }
+      purge_roof_auto_drafts: {
+        Args: { p_company_id: string }
+        Returns: number
+      }
+      queue_meta_crm_outcomes: {
+        Args: { p_company_id: string; p_observed_at: string }
+        Returns: number
+      }
       queue_setter_template_sms: {
         Args: {
           p_claim_token: string
@@ -9630,6 +10234,17 @@ export type Database = {
           p_sid: string
           p_status: string
           p_token: string
+        }
+        Returns: string
+      }
+      settle_roof_auto_draft: {
+        Args: {
+          p_engine?: string
+          p_error_category?: string
+          p_id: string
+          p_measurement?: Json
+          p_retry_after?: string
+          p_status: string
         }
         Returns: string
       }

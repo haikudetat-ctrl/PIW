@@ -34,6 +34,21 @@ const serverEnvSchema = z
     META_CAPI_ACCESS_TOKEN: optionalString,
     META_GRAPH_API_VERSION: optionalString,
     META_TEST_EVENT_CODE: optionalString,
+    // Meta instant form leads and their outcomes (Conversion Leads). One
+    // system-user token from AllSeason's Business Manager covers all three:
+    // leads_retrieval for the import, the dataset for outcome events, and
+    // ads_management for the seed audience. Each part has its own flag.
+    META_SYSTEM_USER_ACCESS_TOKEN: optionalString,
+    META_INSTANT_FORM_COMPANY_ID: optionalUuid,
+    META_INSTANT_FORM_IMPORT_ENABLED: optionalTrackingFlag,
+    // Comma-separated instant form IDs to pull leads from.
+    META_INSTANT_FORM_IDS: optionalString,
+    META_CRM_EVENTS_ENABLED: optionalTrackingFlag,
+    // The dataset (pixel) that Conversion Leads is set up on in Events Manager.
+    META_CRM_DATASET_ID: optionalString,
+    META_SEED_AUDIENCE_SYNC_ENABLED: optionalTrackingFlag,
+    // A value-based customer list audience made once in Ads Manager.
+    META_SEED_AUDIENCE_ID: optionalString,
     NEXT_PUBLIC_META_PIXEL_ID: optionalString,
     INTEGRATIONS_LEADCONDUIT_SUBMISSION_ENABLED: optionalTrackingFlag,
     INTERNAL_LEAD_EMAIL_ENABLED: optionalTrackingFlag,
@@ -143,6 +158,15 @@ const serverEnvSchema = z
     INTEGRATIONS_CALLTOOLS_ENABLED: booleanString,
     ALL_SEASON_INTAKE_SHARED_SECRET: optionalString,
     ALL_SEASON_INTAKE_COMPANY_ID: optionalUuid,
+    // Bearer token for the read-only lead export the All Season lead sheet
+    // pulls (Apps Script). Needs ALL_SEASON_INTAKE_COMPANY_ID. Off when unset.
+    ALL_SEASON_LEAD_EXPORT_TOKEN: z.preprocess(
+      (value) => value === "" ? undefined : value,
+      z.string().optional().refine(
+        (value) => value === undefined || Buffer.byteLength(value, "utf8") >= 32,
+        "All Season lead export token must be at least 32 bytes",
+      ),
+    ),
     LEADCONDUIT_ROOFING_FLOW_ID: optionalString,
     LEADCONDUIT_VIRTUAL_QUOTE_FLOW_ID: optionalString,
     LEADCONDUIT_ROOFING_WEBHOOK_TOKEN: optionalString,
@@ -166,6 +190,10 @@ const serverEnvSchema = z
     CALLTOOLS_API_KEY: z.string().optional(),
     GOOGLE_MAPS_API_KEY: optionalString,
     GOOGLE_MAPS_BROWSER_API_KEY: optionalString,
+    // Dedicated key for the staff roof measuring page (/roof-measure):
+    // Solar Building Insights, Places Text Search, optional Elevation. Kept
+    // apart from GOOGLE_MAPS_API_KEY so its spend shows on its own key.
+    ROOF_MEASURE_GOOGLE_API_KEY: optionalString,
     ESTIMATE_SMS_WEBHOOK_URL: optionalUrl,
     ESTIMATE_EMAIL_WEBHOOK_URL: optionalUrl,
     ESTIMATE_DELIVERY_SHARED_SECRET: optionalString,

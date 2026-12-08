@@ -7,10 +7,12 @@ import { z } from "zod";
 import { HOMEOWNER_TERMS_VERSION, signoffInputSchema } from "@/domain/closeouts";
 import { canUseCrm, parseMyAccess } from "@/lib/auth/access";
 import { createServerClient } from "@/lib/supabase/server";
+import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 
 export type SignoffState = { error: string | null };
 
 export async function recordSignoff(_previous: SignoffState, formData: FormData): Promise<SignoffState> {
+  if (!jobCloseoutsEnabled()) return { error: "Job closeouts are not switched on." };
   const closeoutId = z.uuid().parse(formData.get("closeoutId"));
   const version = z.coerce.number().int().positive().parse(formData.get("version"));
   const jobJnid = z.string().min(1).max(64).parse(formData.get("jobJnid"));

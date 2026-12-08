@@ -43,6 +43,7 @@ export function AppSidebar({
   consultationsNeedingRep = 0,
   companies = [],
   showSettings = false,
+  showCloseouts = false,
   footer,
 }: {
   displayName: string;
@@ -52,6 +53,7 @@ export function AppSidebar({
   consultationsNeedingRep?: number;
   companies?: SidebarCompany[];
   showSettings?: boolean;
+  showCloseouts?: boolean;
   footer: ReactNode;
 }) {
   const pathname = usePathname();
@@ -69,7 +71,7 @@ export function AppSidebar({
         ? `Consultations, ${consultationsNeedingRep} need a rep`
         : undefined,
     },
-    { href: "/closeouts", label: "Closeouts", icon: "check" },
+    ...(showCloseouts ? [{ href: "/closeouts", label: "Closeouts", icon: "check" } satisfies NavItem] : []),
     { href: "/reports", label: "Reports", icon: "chart" },
     { href: "/review", label: "Review", icon: "review", count: reviewCount },
     { href: "/access-route", label: "Access Route", icon: "route" },

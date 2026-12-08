@@ -4,7 +4,11 @@ export const metaLeadSources = ["Meta70", "Meta30"] as const;
 export type MetaLeadSource = (typeof metaLeadSources)[number];
 export const webLeadSources = ["Web Solar", "Web Roofing"] as const;
 export type WebLeadSource = (typeof webLeadSources)[number];
-export type LeadDistributionSource = MetaLeadSource | WebLeadSource;
+// Labels that only ever reach the internal email: leads from these sources go
+// to AllSeason's inbox but never to LeadConduit.
+export const internalEmailOnlySources = ["Roof Estimate", "Meta Form", "Lead"] as const;
+export type InternalEmailOnlySource = (typeof internalEmailOnlySources)[number];
+export type LeadDistributionSource = MetaLeadSource | WebLeadSource | InternalEmailOnlySource;
 
 export type MetaDistributionLead = {
   id: string;
@@ -161,15 +165,28 @@ export function classifyLeadConduitResponse(
   };
 }
 
+const internalEmailHeadline: Record<LeadDistributionSource, string> = {
+  Meta70: "New Meta70 roofing lead",
+  Meta30: "New Meta30 roofing lead",
+  "Web Solar": "New website solar lead",
+  "Web Roofing": "New website roofing lead",
+  "Roof Estimate": "New roof estimate lead",
+  "Meta Form": "New Meta instant form lead",
+  Lead: "New lead",
+};
+
 export function buildInternalLeadEmail(
   lead: MetaDistributionLead,
-  source: MetaLeadSource,
+  source: LeadDistributionSource,
   leadUrl: string,
 ) {
+  const isMetaCampaign = source === "Meta70" || source === "Meta30";
   return {
-    subject: `[${source}] New roofing lead — ${lead.name}`,
+    subject: isMetaCampaign
+      ? `[${source}] New roofing lead — ${lead.name}`
+      : `[${source}] New lead — ${lead.name}`,
     text: [
-      `New ${source} roofing lead`,
+      internalEmailHeadline[source],
       "",
       `Name: ${lead.name}`,
       `Phone: ${lead.phone}`,

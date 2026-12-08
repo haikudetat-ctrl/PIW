@@ -112,9 +112,43 @@ describe("lead distribution clients", () => {
       headers: expect.objectContaining({"Idempotency-Key": `lead-notification/${lead.id}`}),
     }));
     const body = JSON.parse(capturedInit?.body as string);
-    expect(body.to).toEqual(["roofingleads@allseason.solar"]);
+    expect(body.to).toEqual(["roofingleads@allseason.solar", "allseasonsolar@ymail.com"]);
     expect(body.text).toContain("Meta30");
   });
+
+  test.each(["Web Solar", "Web Roofing", "Roof Estimate", "Meta Form", "Lead"] as const)(
+    "emails a %s lead to the Roofing Leads inbox",
+    async (source) => {
+      let capturedInit: RequestInit | undefined;
+      const fetcher: typeof fetch = vi.fn(async (_input, init) => {
+        capturedInit = init;
+        return new Response(JSON.stringify({id: "email-456"}), {
+          status: 200, headers: {"content-type": "application/json"},
+        });
+      });
+      const client = new ResendLeadNotificationClient({
+        apiKey: "re_test", fromEmail: "leads@allseason.solar",
+        appBaseUrl: "https://piw.example.com", fetcher,
+      });
+
+      await expect(client.send(lead, source)).resolves.toMatchObject({status: "sent", externalId: "email-456"});
+      const body = JSON.parse(capturedInit?.body as string);
+      expect(body.to).toEqual(["roofingleads@allseason.solar", "allseasonsolar@ymail.com"]);
+      expect(body.subject).toBe(`[${source}] New lead — Jordan Rivera`);
+    },
+  );
+
+  test.each(["Roof Estimate", "Meta Form", "Lead"] as const)(
+    "never submits an email-only %s lead to LeadConduit",
+    async (source) => {
+      const fetcher = vi.fn();
+      const client = new LeadConduitSubmissionClient(fetcher as unknown as typeof fetch);
+      await expect(client.send(lead, source)).resolves.toEqual({
+        status: "permanent_failed", externalId: null, reason: "unexpected_leadconduit_source",
+      });
+      expect(fetcher).not.toHaveBeenCalled();
+    },
+  );
 
   test.each([429, 503])("retries Resend HTTP %s", async (status) => {
     const client = new ResendLeadNotificationClient({

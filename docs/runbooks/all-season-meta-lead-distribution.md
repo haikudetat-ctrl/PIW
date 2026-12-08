@@ -7,7 +7,8 @@ Last updated: 2026-09-03 (America/New_York)
 Every eligible All Season Meta form lead is delivered independently to:
 
 1. ActiveProspect LeadConduit Roofing flow through the pinned PIW source.
-2. `roofingleads@allseason.solar` through Resend.
+2. `roofingleads@allseason.solar` and `allseasonsolar@ymail.com` through Resend
+   (one email to both).
 
 Campaign mapping is exact:
 
@@ -19,6 +20,19 @@ Campaign mapping is exact:
 The canonical campaign URLs may also send `Meta70` or `Meta30` directly as
 `utm_campaign`. Accepted `utm_source` values are `meta`, `facebook`, and
 `instagram`. Other traffic is not distributed by this workflow.
+
+## Every lead emails the Roofing Leads inbox
+
+Since 2026-12-03 every new, non-test lead in PIW, whatever its source, queues
+an `internal_email` delivery to `roofingleads@allseason.solar` and
+`allseasonsolar@ymail.com` (added 2026-12-07) through the
+`leads_queue_internal_email` trigger (migration
+`20261203180000_email_every_lead.sql`). Website leads are sent at once by the
+intake route; other sources go out on the five-minute recovery sweep. Leads
+submitted more than two days before they reach PIW (for example the Meta
+instant form import's first 90-day backfill) are not emailed. The subject
+carries the source label: `Meta70`, `Meta30`, `Web Solar`, `Web Roofing`,
+`Roof Estimate`, `Meta Form` or `Lead`.
 
 ## Architecture and safety
 
@@ -91,7 +105,8 @@ attended canary succeeds.
 4. Confirm the existing Slack notification arrives.
 5. Confirm one ActiveProspect record appears with `Meta70` in
    `original_source` and `campaign_source`.
-6. Confirm one email arrives at `roofingleads@allseason.solar` with a working
+6. Confirm one email arrives at `roofingleads@allseason.solar` and
+   `allseasonsolar@ymail.com` with a working
    PIW lead link.
 7. Repeat with `utm_campaign=Meta30` and confirm both destinations show
    `Meta30`.

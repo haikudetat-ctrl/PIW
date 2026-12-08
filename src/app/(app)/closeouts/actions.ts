@@ -7,6 +7,7 @@ import { closeoutGaps, parseCloseoutForm, parsePrefill } from "@/domain/closeout
 import { inngest } from "@/inngest/client";
 import { canUseCrm, parseMyAccess } from "@/lib/auth/access";
 import { createServerClient } from "@/lib/supabase/server";
+import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 
 export type CloseoutFormState = {
   error: string | null;
@@ -16,6 +17,7 @@ export type CloseoutFormState = {
 };
 
 async function managerSession() {
+  if (!jobCloseoutsEnabled()) throw new Error("Job closeouts are not switched on");
   const supabase = await createServerClient();
   const { data } = await supabase.rpc("get_my_access");
   const access = parseMyAccess(data);

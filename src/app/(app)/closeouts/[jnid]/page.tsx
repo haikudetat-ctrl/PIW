@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icons";
 import { checklistFor, closeoutGaps, formatAddress, isPreSaleStatus, parsePrefill } from "@/domain/closeouts";
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 import { CLOSEOUT_BUCKET } from "@/modules/closeouts/photo-prep";
 import { installRange } from "@/modules/closeouts/package-document";
 import { JOBNIMBUS_JOB_URL } from "@/modules/leads/jobnimbus-pipeline";
@@ -49,6 +50,7 @@ const WRITE_STATUS: Record<string, string> = {
 };
 
 export default async function CloseoutPage({ params }: { params: Promise<{ jnid: string }> }) {
+  if (!jobCloseoutsEnabled()) notFound();
   const { jnid } = await params;
   const jobJnid = decodeURIComponent(jnid);
   const supabase = await createServerClient();

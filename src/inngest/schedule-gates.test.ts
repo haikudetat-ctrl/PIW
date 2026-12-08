@@ -1,5 +1,13 @@
+import { Inngest } from "inngest";
 import { describe, expect, it } from "vitest";
-import { estimateWebhookConfigured, onlyWhen, scheduleGates } from "./schedule-gates";
+import {
+  estimateWebhookConfigured,
+  isPreviewDeployment,
+  isScheduled,
+  onlyWhen,
+  scheduleGates,
+  withoutSchedulesOnPreview,
+} from "./schedule-gates";
 
 const smsClient = {
   companyId: "7648b78d-836f-489e-ada1-9dcea8b22220",
@@ -12,6 +20,11 @@ const smsClient = {
 describe("scheduleGates", () => {
   it("leaves every gated schedule out of an unconfigured deployment", () => {
     for (const gate of Object.values(scheduleGates)) expect(gate({})).toBe(false);
+  });
+
+  it("schedules roof auto drafts only when their flag is exactly true", () => {
+    expect(scheduleGates.roofAutoDrafts({ ROOF_AUTO_DRAFTS_ENABLED: "true" })).toBe(true);
+    expect(scheduleGates.roofAutoDrafts({ ROOF_AUTO_DRAFTS_ENABLED: "yes" })).toBe(false);
   });
 
   it("schedules the setter callback SLA only when its flag is exactly true", () => {
@@ -63,5 +76,44 @@ describe("onlyWhen", () => {
   it("includes the function only when enabled", () => {
     expect(onlyWhen(true, "fn")).toEqual(["fn"]);
     expect(onlyWhen(false, "fn")).toEqual([]);
+  });
+});
+
+describe("withoutSchedulesOnPreview", () => {
+  const client = new Inngest({ id: "schedule-gates-test" });
+  const everyMinute = client.createFunction(
+    { id: "every-minute", triggers: { cron: "* * * * *" } },
+    async () => null,
+  );
+  const onEvent = client.createFunction(
+    { id: "on-event", triggers: { event: "test/happened" } },
+    async () => null,
+  );
+  const cronAndEvent = client.createFunction(
+    { id: "cron-and-event", triggers: [{ event: "test/happened" }, { cron: "0 * * * *" }] },
+    async () => null,
+  );
+  const all = [everyMinute, onEvent, cronAndEvent];
+
+  it("tells scheduled functions from event-triggered ones", () => {
+    expect(isScheduled(everyMinute)).toBe(true);
+    expect(isScheduled(onEvent)).toBe(false);
+    expect(isScheduled(cronAndEvent)).toBe(true);
+  });
+
+  it("serves only event-triggered functions on a Vercel preview", () => {
+    expect(withoutSchedulesOnPreview({ VERCEL_ENV: "preview" }, all)).toEqual([onEvent]);
+  });
+
+  it("keeps every function in production and local development", () => {
+    expect(withoutSchedulesOnPreview({ VERCEL_ENV: "production" }, all)).toEqual(all);
+    expect(withoutSchedulesOnPreview({ VERCEL_ENV: "development" }, all)).toEqual(all);
+    expect(withoutSchedulesOnPreview({}, all)).toEqual(all);
+  });
+
+  it("lets Vercel's own environment win over DEPLOYMENT_ENV", () => {
+    expect(isPreviewDeployment({ DEPLOYMENT_ENV: "preview" })).toBe(true);
+    expect(isPreviewDeployment({ VERCEL_ENV: "production", DEPLOYMENT_ENV: "preview" })).toBe(false);
+    expect(isPreviewDeployment({ VERCEL_ENV: "preview", DEPLOYMENT_ENV: "production" })).toBe(true);
   });
 });

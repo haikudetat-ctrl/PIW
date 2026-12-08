@@ -233,6 +233,30 @@ describe("access route normalization", () => {
     expect(row?.disposition).toBe("Demo Complete");
   });
 
+  it("reads LeadMaster rep, campaign and stage, and derives a stage when none is sent", () => {
+    const lead = normalizeLeadMasterRecord({
+      recordIDField: 7,
+      enteredField: "2026-12-01T09:00:00-05:00",
+      phoneField: "(609) 555-0101",
+      salesRepField: "Rep One",
+      campaignField: "EBC1",
+    }, "lead", COMPANY, NOW);
+    expect(lead).toMatchObject({
+      stage: "LEAD",
+      sales_rep: "Rep One",
+      campaign: "EBC1",
+      phone_normalized: "+16095550101",
+      source: "api",
+    });
+
+    const won = normalizeLeadMasterRecord({ recordIDField: 8, OppId: "o-8", salesStatusField: "Closed Won" }, "opportunity", COMPANY, NOW);
+    const open = normalizeLeadMasterRecord({ recordIDField: 9, OppId: "o-9", salesStatusField: "Proposal" }, "opportunity", COMPANY, NOW);
+    const explicit = normalizeLeadMasterRecord({ recordIDField: 10, Stage: "lost" }, "lead", COMPANY, NOW);
+    expect(won?.stage).toBe("WON");
+    expect(open?.stage).toBe("OPPORTUNITY");
+    expect(explicit?.stage).toBe("LOST");
+  });
+
   it("does not infer that JobNimbus triggered re-engagement", () => {
     const row = normalizeJobNimbusJob({
       id: "job-1",

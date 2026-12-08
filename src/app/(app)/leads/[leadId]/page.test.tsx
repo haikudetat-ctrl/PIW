@@ -360,3 +360,27 @@ test("shows the text conversation with consent and a composer", async () => {
   expect(conversation).toHaveTextContent("SMS to (609) 555-0101");
   expect(screen.getByRole("link", { name: "Text" })).toHaveAttribute("href", "#conversation");
 });
+
+test("shows the lead's LeadMaster change log, matched by phone", async () => {
+  database.results.set(
+    "leadmaster_record_events",
+    result([
+      { event: "changed", field: "stage", old_value: "LEAD", new_value: "OPPORTUNITY", observed_at: "2026-12-05T15:00:00Z", record_kind: "lead" },
+      { event: "changed", field: "sales_rep", old_value: "", new_value: "Rep One", observed_at: "2026-12-05T15:00:00Z", record_kind: "lead" },
+      { event: "first_seen", field: "record", old_value: null, new_value: "LEAD", observed_at: "2026-12-04T16:05:00Z", record_kind: "lead" },
+    ]),
+  );
+  render(await LeadWorkspacePage({ params: Promise.resolve({ leadId: LEAD_ID }) }));
+
+  const card = screen.getByRole("region", { name: "LeadMaster" });
+  expect(card).toHaveTextContent("Stage: Lead → Opportunity");
+  expect(card).toHaveTextContent("Rep: none → Rep One");
+  expect(card).toHaveTextContent("Record in LeadMaster: Lead");
+  const query = database.queries.find((candidate) => candidate.table === "leadmaster_record_events");
+  expect(query?.filters).toContainEqual(["phone_normalized", "+16095550184"]);
+});
+
+test("leaves LeadMaster off a lead it has never seen", async () => {
+  render(await LeadWorkspacePage({ params: Promise.resolve({ leadId: LEAD_ID }) }));
+  expect(screen.queryByRole("region", { name: "LeadMaster" })).not.toBeInTheDocument();
+});

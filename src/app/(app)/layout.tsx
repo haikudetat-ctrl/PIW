@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { canUseCrm, hasRole, parseMyAccess } from "@/lib/auth/access";
 import { createServerClient } from "@/lib/supabase/server";
+import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 import { AppSidebar } from "./app-sidebar";
 import { SidebarSignOutButton, SignOutButton } from "./sign-out-button";
 
@@ -84,6 +85,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         reviewCount={reviewCount ?? 0}
         unreadNotifications={unreadNotifications ?? 0}
         consultationsNeedingRep={consultationsNeedingRep ?? 0}
+        showCloseouts={jobCloseoutsEnabled()}
         companies={(companies ?? []).map((company) => ({
           id: company.id,
           name: company.name,

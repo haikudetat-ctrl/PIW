@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 import { renderCloseoutPackage } from "@/modules/closeouts/package-data";
 import { CLOSEOUT_BUCKET } from "@/modules/closeouts/photo-prep";
 
@@ -12,6 +13,7 @@ export const maxDuration = 60;
 // the user's session first, so row level security decides who may see it.
 // Once filed, this serves the exact PDF sent to JobNimbus.
 export async function GET(_request: Request, ctx: { params: Promise<{ closeoutId: string }> }) {
+  if (!jobCloseoutsEnabled()) return NextResponse.json({ error: "not found" }, { status: 404 });
   const parsedId = z.uuid().safeParse((await ctx.params).closeoutId);
   if (!parsedId.success) return NextResponse.json({ error: "not found" }, { status: 404 });
   const supabase = await createServerClient();

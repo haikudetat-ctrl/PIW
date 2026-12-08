@@ -35,6 +35,24 @@ Submit → submit_job_closeout() queues two writes
 JobNimbus job: closeout PDF attached, status moved to the completed status
 ```
 
+## Switching closeouts on
+
+Closeouts ship switched off. With `JOB_CLOSEOUTS_ENABLED` unset or not
+`true`, the sidebar link and the "Close out job" button are hidden, the
+closeout, sign-off and PDF routes answer 404, the server actions refuse, and
+the worker is not served. The code is safe to deploy before the migration.
+
+1. Apply `supabase/migrations/20261208150000_job_closeouts.sql` and confirm
+   it appears in migration history.
+2. Set `JOB_CLOSEOUTS_ENABLED=true` in PIW Production and redeploy so Inngest
+   registers `job-closeout-worker`.
+3. Open `/closeouts` as a manager and start one closeout on a finished job.
+   Check the photos copy and the PDF preview before handing a phone to a
+   homeowner.
+
+To switch off again, set the variable to `false` and redeploy. Closeouts and
+signatures already saved stay in the database.
+
 ## Who can use it
 
 Managers and above (the same access as the pipeline). The production
@@ -64,7 +82,8 @@ Other settings on the same row:
 | `delivery_receipt_pattern` | `proof of delivery` | File names (regex, case-insensitive) that mark materials delivered |
 | `package_document_pattern` | `proof of delivery\|distribution invoice\|material order` | Supplier paperwork listed in the package |
 
-The worker runs only where `INTEGRATIONS_JOBNIMBUS_SYNC_ENABLED=true`.
+The worker runs only where `JOB_CLOSEOUTS_ENABLED=true` and
+`INTEGRATIONS_JOBNIMBUS_SYNC_ENABLED=true`.
 
 ## Safety rules built in
 
