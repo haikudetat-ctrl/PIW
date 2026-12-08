@@ -2630,17 +2630,17 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "job_closeout_jobnimbus_writes_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "job_closeout_jobnimbus_writes_closeout_id_fkey"
             columns: ["closeout_id"]
             isOneToOne: false
             referencedRelation: "job_closeouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_closeout_jobnimbus_writes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -2737,7 +2737,7 @@ export type Database = {
           {
             foreignKeyName: "job_closeout_settings_company_id_fkey"
             columns: ["company_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
@@ -9602,21 +9602,21 @@ export type Database = {
       list_job_closeout_queue: {
         Args: { p_days?: number }
         Returns: {
-          city: string | null
-          closeout_id: string | null
-          closeout_status: string | null
-          customer_name: string | null
-          delivered_at: string | null
-          homeowner_signed: boolean | null
+          city: string
+          closeout_id: string
+          closeout_status: string
+          customer_name: string
+          delivered_at: string
+          homeowner_signed: boolean
           job_jnid: string
-          job_number: string | null
-          job_type: string | null
-          photo_count: number | null
-          sales_rep_name: string | null
-          status_name: string | null
-          status_stage: string | null
-          submitted_at: string | null
-          writeback_state: string | null
+          job_number: string
+          job_type: string
+          photo_count: number
+          sales_rep_name: string
+          status_name: string
+          status_stage: string
+          submitted_at: string
+          writeback_state: string
         }[]
       }
       list_my_companies: {
@@ -10273,10 +10273,7 @@ export type Database = {
         }
         Returns: Json
       }
-      start_job_closeout: {
-        Args: { p_job_jnid: string }
-        Returns: string
-      }
+      start_job_closeout: { Args: { p_job_jnid: string }; Returns: string }
       start_or_resume_roof_assessment: {
         Args: {
           p_attribution: Json
