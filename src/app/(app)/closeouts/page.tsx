@@ -4,6 +4,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { isPreSaleStatus } from "@/domain/closeouts";
 import { createServerClient } from "@/lib/supabase/server";
+import { jobCloseoutContentEnabled } from "@/modules/closeouts/content";
 import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 
 type QueueRow = {
@@ -99,6 +100,14 @@ export default async function CloseoutsPage() {
   const inProgress = rows.filter((row) => row.closeout_status === "draft");
   const submitted = rows.filter((row) => row.closeout_status === "submitted");
 
+  // Submitted closeouts with marketing drafts nobody has reviewed yet.
+  const contentOn = jobCloseoutContentEnabled();
+  const { data: pendingDrafts } = contentOn
+    ? await supabase.from("job_closeout_content_drafts").select("closeout_id").eq("status", "draft")
+    : { data: null };
+  const awaitingReview = new Set((pendingDrafts ?? []).map((draft) => draft.closeout_id));
+  const toReview = submitted.filter((row) => row.closeout_id && awaitingReview.has(row.closeout_id));
+
   return (
     <main className="flex flex-col gap-5">
       <div>
@@ -115,6 +124,11 @@ export default async function CloseoutsPage() {
       <Card title="In progress" right={`${inProgress.length}`} flush>
         <QueueList rows={inProgress} empty="No closeouts in progress." />
       </Card>
+      {contentOn ? (
+        <Card title="Marketing drafts to review" right={`${toReview.length}`} flush>
+          <QueueList rows={toReview} empty="No drafts waiting. They appear after a closeout is submitted with photo permission." />
+        </Card>
+      ) : null}
       <Card title="Submitted" right={`${submitted.length}`} flush>
         <QueueList rows={submitted} empty="Nothing submitted in the last 60 days." />
       </Card>

@@ -1,6 +1,8 @@
 import "server-only";
 import { closeoutWorkRequested, inngest } from "@/inngest/client";
 import { createServiceClient } from "@/lib/supabase/service";
+import { jobCloseoutContentEnabled } from "@/modules/closeouts/content";
+import { draftCloseoutContent, failCloseoutContent } from "@/modules/closeouts/content-runtime";
 import { prepareCloseoutPhotoBatch, MAX_PHOTOS_PER_CLOSEOUT, PHOTO_BATCH_SIZE } from "@/modules/closeouts/photo-prep";
 import {
   closeoutWriteFromRow,
@@ -14,7 +16,8 @@ import { processCloseoutWrite } from "@/modules/closeouts/writeback";
 
 const MAX_BATCHES = Math.ceil(MAX_PHOTOS_PER_CLOSEOUT / PHOTO_BATCH_SIZE);
 
-// Prepares closeout photos and files submitted closeouts to JobNimbus. A
+// Prepares closeout photos, files submitted closeouts to JobNimbus and
+// drafts marketing posts for the ones cleared for it. A
 // manager's action sends an event so work starts right away; the sweep
 // catches anything an event missed or a failure left queued.
 export const jobCloseoutWorker = inngest.createFunction(
@@ -77,6 +80,33 @@ export const jobCloseoutWorker = inngest.createFunction(
       if (!writes.some((write) => write.kind === "attach_package" && writeOutcomes[write.id] === "succeeded")) break;
     }
 
-    return { photos: photoOutcomes, writes: writeOutcomes };
+    // Marketing drafts for submitted closeouts whose homeowner allowed
+    // photos. Off unless CLOSEOUT_CONTENT_ENABLED is true.
+    const contentOutcomes: Record<string, string> = {};
+    if (jobCloseoutContentEnabled(process.env)) {
+      const contentWork = await step.run("claim-content", async () => {
+        const { data, error } = await createServiceClient().rpc("claim_job_closeout_content", { p_limit: 3 });
+        if (error) throw new Error("Closeout content claim failed");
+        return data ?? [];
+      });
+      for (const closeout of contentWork) {
+        try {
+          contentOutcomes[closeout.id] = await step.run(`content-${closeout.id}-${closeout.content_attempts}`, () =>
+            draftCloseoutContent(createServiceClient(), closeout, process.env));
+        } catch (error) {
+          // The claim hands the closeout out again after ten minutes, three
+          // times in all.
+          await step.run(`content-${closeout.id}-${closeout.content_attempts}-failed`, () =>
+            failCloseoutContent(
+              createServiceClient(),
+              closeout.id,
+              error instanceof Error ? error.message : "Drafting failed",
+            ));
+          contentOutcomes[closeout.id] = "failed";
+        }
+      }
+    }
+
+    return { photos: photoOutcomes, writes: writeOutcomes, content: contentOutcomes };
   },
 );

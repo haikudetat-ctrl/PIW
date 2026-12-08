@@ -53,6 +53,53 @@ the worker is not served. The code is safe to deploy before the migration.
 To switch off again, set the variable to `false` and redeploy. Closeouts and
 signatures already saved stay in the database.
 
+## Marketing drafts
+
+When a closeout is submitted and the homeowner allowed photos, the worker
+drafts three pieces: a website project post, a Facebook post and a Google
+Business Profile post. They show on the closeout page under "Marketing
+drafts" and in the "Marketing drafts to review" list on `/closeouts`. A
+manager edits, approves or sets each one aside and copies the text to post
+it. PIW publishes nothing.
+
+What a draft may say: the town, the roof (squares, pitch, shingle line), the
+work (days on site, layers removed, decking replaced) and the manager's
+"feature note". What it never says: the homeowner's name, the street
+address, the sales rep, prices, or the production notes. The drafting input
+does not include those, and each draft is checked for them before it is
+kept. If the feature note itself names the homeowner or the street, it is
+left out.
+
+Switching it on:
+
+1. Apply `supabase/migrations/20261208160000_job_closeout_content.sql`.
+2. Set `CLOSEOUT_CONTENT_ENABLED=true` in PIW Production (it also needs
+   `JOB_CLOSEOUTS_ENABLED=true`) and redeploy.
+3. Optional: set `ANTHROPIC_API_KEY` so a model writes the drafts from the
+   job's facts. Without it, or when a model's draft fails a check, the
+   built-in wording is used and the draft is labeled "Built-in wording".
+   `CLOSEOUT_CONTENT_MODEL` overrides the default model.
+4. Optional: set the company's voice, closing line and link:
+
+   ```sql
+   insert into public.job_closeout_settings (company_id, content_voice, content_call_to_action, content_link)
+   values ('<company id>', '<how the company sounds>', '<closing line>', 'https://<estimate page>')
+   on conflict (company_id) do update set
+     content_voice = excluded.content_voice,
+     content_call_to_action = excluded.content_call_to_action,
+     content_link = excluded.content_link,
+     updated_at = now();
+   ```
+
+Only closeouts submitted after the migration is applied, or still without
+drafts, are picked up: three attempts, ten minutes apart. The reason for a
+failure or a fallback is shown on the closeout page.
+
+Before publishing project posts on a website, group them by town rather than
+giving every job a thin page of its own, and skip jobs with nothing
+distinctive to say. Near-identical pages per job or per town are what
+Google's spam policies call doorway pages.
+
 ## Who can use it
 
 Managers and above (the same access as the pipeline). The production

@@ -7,12 +7,14 @@ import { Icon } from "@/components/ui/icons";
 import { checklistFor, closeoutGaps, formatAddress, isPreSaleStatus, parsePrefill } from "@/domain/closeouts";
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { CONTENT_CHANNELS, jobCloseoutContentEnabled, type ContentChannel } from "@/modules/closeouts/content";
 import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 import { CLOSEOUT_BUCKET } from "@/modules/closeouts/photo-prep";
 import { installRange } from "@/modules/closeouts/package-document";
 import { JOBNIMBUS_JOB_URL } from "@/modules/leads/jobnimbus-pipeline";
 import { retryCloseoutWrite, startCloseout } from "../actions";
 import { CloseoutForm } from "./closeout-form";
+import { ContentDrafts, type ContentDraftView } from "./content-drafts";
 
 function shortDate(iso: string | null): string {
   if (!iso) return "Not recorded";
@@ -221,6 +223,29 @@ export default async function CloseoutPage({ params }: { params: Promise<{ jnid:
   );
 
   if (closeout.status === "submitted") {
+    const contentOn = jobCloseoutContentEnabled();
+    const { data: draftRows } = contentOn
+      ? await supabase
+          .from("job_closeout_content_drafts")
+          .select("id, version, channel, title, body, status, source")
+          .eq("closeout_id", closeout.id)
+      : { data: null };
+    const drafts: ContentDraftView[] = CONTENT_CHANNELS.flatMap((channel: ContentChannel) => {
+      const row = (draftRows ?? []).find((draft) => draft.channel === channel);
+      return row
+        ? [
+            {
+              id: row.id,
+              version: row.version,
+              channel,
+              title: row.title,
+              body: row.body,
+              status: row.status as ContentDraftView["status"],
+              source: row.source as ContentDraftView["source"],
+            },
+          ]
+        : [];
+    });
     return (
       <main className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-5">
@@ -237,6 +262,36 @@ export default async function CloseoutPage({ params }: { params: Promise<{ jnid:
               Open the package PDF
             </a>
           </Card>
+          {contentOn ? (
+            <Card title="Marketing drafts" flush={drafts.length > 0}>
+              {closeout.photo_release !== "granted" ? (
+                <p className="text-[13px] text-ink-muted">
+                  The homeowner did not allow photos to be used publicly, so nothing is drafted for this job.
+                </p>
+              ) : drafts.length > 0 ? (
+                <>
+                  <p className="mx-5 mb-1 text-[13px] text-ink-muted">
+                    Drafts for a person to edit and post. They name the town only: no homeowner, no street address, no
+                    prices. Nothing is published from here.
+                  </p>
+                  {closeout.content_error ? (
+                    <p className="mx-5 mt-2 rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink-muted">{closeout.content_error}</p>
+                  ) : null}
+                  <ContentDrafts drafts={drafts} jobJnid={job.jnid} />
+                </>
+              ) : closeout.content_drafted_at ? (
+                <p className="text-[13px] text-ink-muted">{closeout.content_error ?? "Nothing was drafted for this job."}</p>
+              ) : closeout.content_attempts >= 3 ? (
+                <p className="text-[13px] text-ink-muted">
+                  Drafting failed three times{closeout.content_error ? `: ${closeout.content_error}` : "."}
+                </p>
+              ) : (
+                <p className="text-[13px] text-ink-muted">
+                  Drafts are being written. They appear here within about ten minutes of submitting.
+                </p>
+              )}
+            </Card>
+          ) : null}
           <Card title="Filing to JobNimbus" flush>
             {settings?.jobnimbus_writeback_enabled ? null : (
               <p className="mx-5 mb-2 rounded-lg bg-surface-muted px-3 py-2 text-[13px] text-ink-muted">

@@ -140,3 +140,25 @@ export async function retryCloseoutWrite(formData: FormData) {
   await requestCloseoutWork(access.companyId, closeoutId);
   revalidatePath(`/closeouts/${jobJnid}`);
 }
+
+// Marketing drafts: a manager edits the wording, approves it for posting or
+// sets it aside. Nothing is published from here.
+export async function saveContentDraft(formData: FormData) {
+  const draftId = z.uuid().parse(formData.get("draftId"));
+  const version = z.coerce.number().int().positive().parse(formData.get("version"));
+  const jobJnid = jnidSchema.parse(formData.get("jobJnid"));
+  const status = z.enum(["draft", "approved", "dismissed"]).parse(formData.get("intent"));
+  const title = z.string().max(200).catch("").parse(formData.get("title") ?? "");
+  const body = z.string().trim().min(1).max(8000).parse(formData.get("body"));
+  const { supabase } = await managerSession();
+  const { error } = await supabase.rpc("save_job_closeout_content_draft", {
+    p_draft_id: draftId,
+    p_expected_version: version,
+    p_title: title,
+    p_body: body,
+    p_status: status,
+  });
+  if (error) throw new Error(rpcMessage(error));
+  revalidatePath(`/closeouts/${jobJnid}`);
+  revalidatePath("/closeouts");
+}
