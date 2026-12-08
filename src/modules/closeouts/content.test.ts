@@ -44,7 +44,7 @@ function input(overrides: Partial<BriefInput["closeout"]> = {}, job: Partial<Bri
 
 function modelReply(drafts: unknown) {
   return new Response(
-    JSON.stringify({ stop_reason: "tool_use", content: [{ type: "tool_use", name: "save_drafts", input: drafts }] }),
+    JSON.stringify({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(drafts) }] }),
     { status: 200 },
   );
 }
@@ -192,9 +192,17 @@ describe("generateContentDrafts", () => {
     expect(url).toBe("https://api.anthropic.com/v1/messages");
     expect(String(init.body)).not.toContain("Whitfield");
     expect(String(init.body)).not.toContain("Maple");
-    const sent = JSON.parse(String(init.body)) as { tools: { name: string }[]; tool_choice: unknown };
-    expect(sent.tools[0]?.name).toBe("save_drafts");
-    expect(sent.tool_choice).toEqual({ type: "tool", name: "save_drafts" });
+    const sent = JSON.parse(String(init.body)) as {
+      tools?: unknown;
+      tool_choice?: unknown;
+      output_config: { format: { type: string; schema: { required: string[]; additionalProperties: boolean } } };
+    };
+    // Forced tool calls are refused by the current Sonnet and Opus models.
+    expect(sent.tools).toBeUndefined();
+    expect(sent.tool_choice).toBeUndefined();
+    expect(sent.output_config.format.type).toBe("json_schema");
+    expect(sent.output_config.format.schema.required).toEqual(["project_post", "facebook", "google_business"]);
+    expect(sent.output_config.format.schema.additionalProperties).toBe(false);
   });
 
   it("keeps drafts that contain quotation marks and line breaks", async () => {
@@ -211,18 +219,21 @@ describe("generateContentDrafts", () => {
     expect(result.drafts[0]?.body).toBe(body);
   });
 
-  it("still reads a plain-text JSON reply, and falls back when the reply was cut off", async () => {
-    const text = JSON.stringify({
-      project_post: { title: "Linwood roof", body: "We replaced a roof in Linwood." },
-      facebook: { body: "A Linwood roof." },
-      google_business: { body: "Roof replacement completed in Linwood, NJ." },
-    });
-    const plain = await generateContentDrafts(built.brief, built.privateTerms, {
+  it("reports the API's own reason when a request is rejected", async () => {
+    const rejected = await generateContentDrafts(built.brief, built.privateTerms, {
       model,
-      fetchFn: vi.fn(async () => new Response(JSON.stringify({ content: [{ type: "text", text }] }), { status: 200 })),
+      fetchFn: vi.fn(
+        async () =>
+          new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "tool_choice is not supported" } }), {
+            status: 400,
+          }),
+      ),
     });
-    expect(plain.drafts.map((draft) => draft.source)).toEqual(["model", "model", "model"]);
+    expect(rejected.drafts.every((draft) => draft.source === "template")).toBe(true);
+    expect(rejected.notes[0]).toContain("400: tool_choice is not supported");
+  });
 
+  it("falls back when the reply was cut off", async () => {
     const cut = await generateContentDrafts(built.brief, built.privateTerms, {
       model,
       fetchFn: vi.fn(async () => new Response(JSON.stringify({ stop_reason: "max_tokens", content: [] }), { status: 200 })),

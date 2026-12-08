@@ -266,7 +266,7 @@ export function contentPrompt(brief: ContentBrief): { system: string; user: stri
     "- Write for a homeowner in the same town who is wondering what a roof replacement involves.",
     "- Vary the wording between the three pieces. Do not start two of them the same way.",
     `- End each piece with this line exactly: ${closingLine(brief)}`,
-    `Hand the three pieces back by calling ${DRAFTS_TOOL_NAME}. Separate paragraphs with a blank line.`,
+    "Separate paragraphs with a blank line.",
     `Lengths: project_post body 120 to 250 words in two to four short paragraphs separated by blank lines; facebook body under ${CHANNEL_MAX_LENGTH.facebook} characters; google_business body under ${CHANNEL_MAX_LENGTH.google_business} characters.`,
   ].join("\n");
   const user = [
@@ -293,38 +293,29 @@ export function checkDraft(draft: Pick<ContentDraft, "channel" | "title" | "body
   return { ok: true };
 }
 
-// The model hands its drafts back through a tool call, so the API returns
-// them as an already-parsed object. Asking for JSON as plain text broke on
-// the first quotation mark inside a draft.
-const DRAFTS_TOOL_NAME = "save_drafts";
-const DRAFTS_TOOL = {
-  name: DRAFTS_TOOL_NAME,
-  description: "Save the three marketing drafts for this job.",
-  input_schema: {
-    type: "object",
-    properties: {
-      project_post: {
-        type: "object",
-        properties: {
-          title: { type: "string", description: "Headline for the website project post." },
-          body: { type: "string", description: "The website project post." },
-        },
-        required: ["title", "body"],
-      },
-      facebook: {
-        type: "object",
-        properties: { body: { type: "string", description: "The Facebook post." } },
-        required: ["body"],
-      },
-      google_business: {
-        type: "object",
-        properties: { body: { type: "string", description: "The Google Business Profile post." } },
-        required: ["body"],
-      },
-    },
-    required: ["project_post", "facebook", "google_business"],
+// The reply is constrained to this schema with the API's structured
+// outputs, so it is always valid JSON in the shape below. Asking for JSON as
+// plain text broke on the first quotation mark inside a draft, and forcing a
+// tool call is refused with a 400 by the current Sonnet and Opus models.
+const piece = (description: string, withTitle: boolean) => ({
+  type: "object",
+  properties: {
+    ...(withTitle ? { title: { type: "string", description: "Headline for the website project post." } } : {}),
+    body: { type: "string", description },
   },
-} as const;
+  required: withTitle ? ["title", "body"] : ["body"],
+  additionalProperties: false,
+});
+const DRAFTS_SCHEMA = {
+  type: "object",
+  properties: {
+    project_post: piece("The website project post.", true),
+    facebook: piece("The Facebook post.", false),
+    google_business: piece("The Google Business Profile post.", false),
+  },
+  required: ["project_post", "facebook", "google_business"],
+  additionalProperties: false,
+};
 
 function parseModelJson(text: string): unknown {
   const start = text.indexOf("{");
@@ -357,29 +348,30 @@ async function requestModelDrafts(brief: ContentBrief, config: ModelConfig, fetc
       max_tokens: 2000,
       system: prompt.system,
       messages: [{ role: "user", content: prompt.user }],
-      tools: [DRAFTS_TOOL],
-      tool_choice: { type: "tool", name: DRAFTS_TOOL_NAME },
+      output_config: { format: { type: "json_schema", schema: DRAFTS_SCHEMA } },
     }),
     signal: AbortSignal.timeout(45_000),
   });
-  if (!response.ok) throw new Error(`model request failed with ${response.status}`);
+  if (!response.ok) {
+    // The API's own message says what was wrong with the request. It never
+    // contains the key.
+    const detail = await response
+      .json()
+      .then((body: { error?: { message?: unknown } }) => (typeof body.error?.message === "string" ? body.error.message : ""))
+      .catch(() => "");
+    throw new Error(`model request failed with ${response.status}${detail ? `: ${detail.slice(0, 160)}` : ""}`);
+  }
   const payload = (await response.json()) as {
     stop_reason?: string;
-    content?: { type?: string; text?: string; name?: string; input?: unknown }[];
+    content?: { type?: string; text?: string }[];
   };
   if (payload.stop_reason === "max_tokens") throw new Error("the model ran out of room before finishing");
-  const blocks = payload.content ?? [];
-  const toolCall = blocks.find((block) => block.type === "tool_use" && block.name === DRAFTS_TOOL_NAME);
-  // Older replies, or a model that ignores the tool, may still answer in text.
-  const raw = toolCall
-    ? toolCall.input
-    : parseModelJson(
-        blocks
-          .filter((block) => block.type === "text" && typeof block.text === "string")
-          .map((block) => block.text)
-          .join(""),
-      );
-  const parsed = modelDraftsSchema.parse(raw);
+  if (payload.stop_reason === "refusal") throw new Error("the model declined to write the drafts");
+  const text = (payload.content ?? [])
+    .filter((block) => block.type === "text" && typeof block.text === "string")
+    .map((block) => block.text)
+    .join("");
+  const parsed = modelDraftsSchema.parse(parseModelJson(text));
   return [
     { channel: "project_post", title: parsed.project_post.title, body: parsed.project_post.body, source: "model", model: config.model },
     { channel: "facebook", title: null, body: parsed.facebook.body, source: "model", model: config.model },
@@ -405,7 +397,7 @@ export async function generateContentDrafts(
     written = await requestModelDrafts(brief, options.model, options.fetchFn ?? ((input, init) => fetch(input, init)));
   } catch (error) {
     const reason = error instanceof Error ? error.message : "unknown error";
-    return { drafts: fallback, notes: [`Model draft failed (${reason.slice(0, 120)}); used the built-in wording.`] };
+    return { drafts: fallback, notes: [`Model draft failed (${reason.slice(0, 240)}); used the built-in wording.`] };
   }
 
   const notes: string[] = [];
