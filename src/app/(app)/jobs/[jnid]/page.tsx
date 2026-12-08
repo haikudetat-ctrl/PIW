@@ -6,6 +6,7 @@ import { secondaryButtonClasses } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icons";
 import { humanize } from "@/lib/format";
 import { createServerClient } from "@/lib/supabase/server";
+import { jobCloseoutsEnabled } from "@/modules/closeouts/feature";
 import {
   boardStageFor,
   formatSyncAge,
@@ -120,6 +121,7 @@ export default async function JobPage({ params }: { params: Promise<{ jnid: stri
   // A company's own status mapping wins over the shared default.
   const statusRows = (statusResult.data ?? []) as { company_id: string | null; stage: string | null }[];
   const statusStage = (statusRows.find((row) => row.company_id !== null) ?? statusRows[0])?.stage ?? null;
+  const closeoutsOn = jobCloseoutsEnabled();
   const estimates = estimatesResult.data ?? [];
   const files = filesResult.data ?? [];
   const fileCount = filesResult.count ?? files.length;
@@ -191,6 +193,11 @@ export default async function JobPage({ params }: { params: Promise<{ jnid: stri
             <a href={jobnimbusUrl} target="_blank" rel="noreferrer" className={secondaryButtonClasses}>
               Open in JobNimbus
             </a>
+            {closeoutsOn && (statusStage === "sold" || statusStage === "in_production" || statusStage === "completed") ? (
+              <Link href={`/closeouts/${encodeURIComponent(job.jnid)}`} className={secondaryButtonClasses}>
+                Close out job
+              </Link>
+            ) : null}
           </div>
         </div>
 

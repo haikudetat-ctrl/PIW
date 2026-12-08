@@ -47,6 +47,7 @@ import {
 } from "@/inngest/functions/virtual-consultation-worker";
 
 import {approvedSmsWorker} from "@/inngest/functions/approved-sms-worker";
+import { jobCloseoutWorker } from "@/inngest/functions/job-closeout-worker";
 import { roofAutoDraftSweeper } from "@/inngest/functions/roof-auto-draft-sweeper";
 import { onlyWhen, scheduleGates, withoutSchedulesOnPreview } from "@/inngest/schedule-gates";
 
@@ -99,6 +100,7 @@ export const { GET, POST, PUT } = serve({
     bookingMaintenance,
     ...onlyWhen(scheduleGates.setterCallbackSla(environment), setterCallbackSla),
     ...onlyWhen(scheduleGates.approvedBookingSms(environment), approvedSmsWorker),
+    ...onlyWhen(scheduleGates.jobCloseoutWorker(environment), jobCloseoutWorker),
     ...onlyWhen(scheduleGates.metaInstantFormSync(environment), metaInstantFormSync),
     ...onlyWhen(scheduleGates.metaSeedAudienceSync(environment), metaSeedAudienceSync),
     ...onlyWhen(scheduleGates.roofAutoDrafts(environment), roofAutoDraftSweeper),
