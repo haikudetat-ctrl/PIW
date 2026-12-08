@@ -1,13 +1,17 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const queue = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[] }));
+const queue = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], pendingDrafts: [] as { closeout_id: string }[] }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: vi.fn(async () => ({
     rpc: async (name: string) => {
       if (name !== "list_job_closeout_queue") throw new Error(`unexpected rpc ${name}`);
       return { data: queue.rows, error: null };
+    },
+    from: (table: string) => {
+      if (table !== "job_closeout_content_drafts") throw new Error(`unexpected table ${table}`);
+      return { select: () => ({ eq: async () => ({ data: queue.pendingDrafts, error: null }) }) };
     },
   })),
 }));
@@ -92,4 +96,23 @@ test("explains an empty queue", async () => {
   queue.rows = [];
   render(await CloseoutsPage());
   expect(screen.getByText(/New jobs show up here when their delivery receipt reaches JobNimbus/)).toBeInTheDocument();
+});
+
+test("lists submitted closeouts whose marketing drafts still need review, only when drafting is on", async () => {
+  const closeoutId = crypto.randomUUID();
+  queue.rows = [
+    row({ customer_name: "Dana Whitfield", closeout_id: closeoutId, closeout_status: "submitted", submitted_at: "2026-12-02T15:00:00Z" }),
+    row({ customer_name: "Sam Ortiz", closeout_id: crypto.randomUUID(), closeout_status: "submitted", submitted_at: "2026-12-01T15:00:00Z" }),
+  ];
+  queue.pendingDrafts = [{ closeout_id: closeoutId }, { closeout_id: closeoutId }];
+
+  const { unmount } = render(await CloseoutsPage());
+  expect(screen.queryByRole("region", { name: "Marketing drafts to review" })).toBeNull();
+  unmount();
+
+  vi.stubEnv("CLOSEOUT_CONTENT_ENABLED", "true");
+  render(await CloseoutsPage());
+  const review = screen.getByRole("region", { name: "Marketing drafts to review" });
+  expect(within(review).getByText("Dana Whitfield")).toBeTruthy();
+  expect(within(review).queryByText("Sam Ortiz")).toBeNull();
 });

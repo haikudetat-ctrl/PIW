@@ -2576,6 +2576,75 @@ export type Database = {
           },
         ]
       }
+      job_closeout_content_drafts: {
+        Row: {
+          body: string
+          channel: string
+          closeout_id: string
+          company_id: string
+          created_at: string
+          id: string
+          model: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source: string
+          status: string
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        Insert: {
+          body: string
+          channel: string
+          closeout_id: string
+          company_id: string
+          created_at?: string
+          id?: string
+          model?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source: string
+          status?: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          body?: string
+          channel?: string
+          closeout_id?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          model?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source?: string
+          status?: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_closeout_content_drafts_closeout_id_fkey"
+            columns: ["closeout_id"]
+            isOneToOne: false
+            referencedRelation: "job_closeouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_closeout_content_drafts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_closeout_jobnimbus_writes: {
         Row: {
           attempts: number
@@ -2709,6 +2778,9 @@ export type Database = {
         Row: {
           company_id: string
           completed_status_name: string
+          content_call_to_action: string | null
+          content_link: string | null
+          content_voice: string | null
           delivery_receipt_pattern: string
           jobnimbus_writeback_enabled: boolean
           package_document_pattern: string
@@ -2718,6 +2790,9 @@ export type Database = {
         Insert: {
           company_id: string
           completed_status_name?: string
+          content_call_to_action?: string | null
+          content_link?: string | null
+          content_voice?: string | null
           delivery_receipt_pattern?: string
           jobnimbus_writeback_enabled?: boolean
           package_document_pattern?: string
@@ -2727,6 +2802,9 @@ export type Database = {
         Update: {
           company_id?: string
           completed_status_name?: string
+          content_call_to_action?: string | null
+          content_link?: string | null
+          content_voice?: string | null
           delivery_receipt_pattern?: string
           jobnimbus_writeback_enabled?: boolean
           package_document_pattern?: string
@@ -2747,6 +2825,10 @@ export type Database = {
         Row: {
           checklist: Json
           company_id: string
+          content_attempts: number
+          content_claimed_until: string | null
+          content_drafted_at: string | null
+          content_error: string | null
           created_at: string
           created_by: string | null
           crew: string | null
@@ -2786,6 +2868,10 @@ export type Database = {
         Insert: {
           checklist?: Json
           company_id: string
+          content_attempts?: number
+          content_claimed_until?: string | null
+          content_drafted_at?: string | null
+          content_error?: string | null
           created_at?: string
           created_by?: string | null
           crew?: string | null
@@ -2825,6 +2911,10 @@ export type Database = {
         Update: {
           checklist?: Json
           company_id?: string
+          content_attempts?: number
+          content_claimed_until?: string | null
+          content_drafted_at?: string | null
+          content_error?: string | null
           created_at?: string
           created_by?: string | null
           crew?: string | null
@@ -8926,11 +9016,67 @@ export type Database = {
         Args: { p_company_id: string; p_id?: string }
         Returns: Json
       }
+      claim_job_closeout_content: {
+        Args: { p_limit?: number }
+        Returns: {
+          checklist: Json
+          company_id: string
+          content_attempts: number
+          content_claimed_until: string | null
+          content_drafted_at: string | null
+          content_error: string | null
+          created_at: string
+          created_by: string | null
+          crew: string | null
+          decking_sheets_replaced: number | null
+          feature_note: string | null
+          homeowner_name: string | null
+          homeowner_outcome: string | null
+          homeowner_signature_path: string | null
+          homeowner_signed_at: string | null
+          homeowner_signed_user_agent: string | null
+          homeowner_terms_version: string | null
+          homeowner_unavailable_reason: string | null
+          id: string
+          install_completed_on: string | null
+          install_started_on: string | null
+          job_jnid: string
+          layers_removed: number | null
+          photo_release: string
+          photos_attempts: number
+          photos_claimed_until: string | null
+          photos_error: string | null
+          photos_prepared_at: string | null
+          photos_status: string
+          prefill: Json
+          production_notes: string | null
+          punch_items: string | null
+          review_request_ok: boolean | null
+          selected_photo_jnids: string[]
+          squares_installed: number | null
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "job_closeouts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_job_closeout_photo_prep: {
         Args: { p_limit?: number }
         Returns: {
           checklist: Json
           company_id: string
+          content_attempts: number
+          content_claimed_until: string | null
+          content_drafted_at: string | null
+          content_error: string | null
           created_at: string
           created_by: string | null
           crew: string | null
@@ -10114,6 +10260,16 @@ export type Database = {
           p_closeout_id: string
           p_expected_version: number
           p_fields: Json
+        }
+        Returns: number
+      }
+      save_job_closeout_content_draft: {
+        Args: {
+          p_body: string
+          p_draft_id: string
+          p_expected_version: number
+          p_status: string
+          p_title: string
         }
         Returns: number
       }
