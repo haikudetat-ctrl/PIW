@@ -62,17 +62,38 @@ drafts" and in the "Marketing drafts to review" list on `/closeouts`. A
 manager edits, approves or sets each one aside and copies the text to post
 it. PIW publishes nothing.
 
-What a draft may say: the town, the roof (squares, pitch, shingle line), the
-work (days on site, layers removed, decking replaced) and the manager's
-"feature note". What it never says: the homeowner's name, the street
-address, the sales rep, prices, or the production notes. The drafting input
-does not include those, and each draft is checked for them before it is
-kept. If the feature note itself names the homeowner or the street, it is
-left out.
+What a draft is built from, in order of importance:
+
+1. **The story**, from two questions on the closeout form: why the homeowner
+   replaced the roof, and what the crew found once the old roof was off.
+   Plus the one-line feature note, layers removed and decking replaced.
+2. **Details**, in a homeowner's words: the month, the shingle line, the
+   size in square feet, whether the roof is steep, days on site.
+3. **Company facts** from `job_closeout_settings.content_company_facts`: one
+   per line, things true of every job that a draft may state (credentials,
+   years in business, financing, service area, license number).
+
+A closeout with no story gets a Facebook post and a Google Business post but
+no website post, and the closeout page says why. The story can be added on a
+submitted closeout under "The story of this job"; saving it replaces the
+drafts with new ones.
+
+The website post is written around the phrase "roof replacement in <town>,
+<state>" and comes with a search description, a page address and suggested
+photo alt text. The writing instructions live in `writingGuide()` in
+`src/modules/closeouts/content.ts`; that is the place to change how drafts
+read.
+
+What a draft never says: the homeowner's name, the street address, the sales
+rep, prices, or the production notes. The drafting input does not include
+those, and each draft is checked for them before it is kept. Any of the
+manager's answers that names the homeowner or the street is left out. A
+model draft is also rejected for roofing jargon ("squares", a pitch ratio).
 
 Switching it on:
 
-1. Apply `supabase/migrations/20261208160000_job_closeout_content.sql`.
+1. Apply `supabase/migrations/20261208160000_job_closeout_content.sql` and
+   `20261208170000_job_closeout_content_seo.sql`.
 2. Set `CLOSEOUT_CONTENT_ENABLED=true` in PIW Production (it also needs
    `JOB_CLOSEOUTS_ENABLED=true`) and redeploy.
 3. Optional: set `ANTHROPIC_API_KEY` so a model writes the drafts from the
@@ -82,12 +103,15 @@ Switching it on:
 4. Optional: set the company's voice, closing line and link:
 
    ```sql
-   insert into public.job_closeout_settings (company_id, content_voice, content_call_to_action, content_link)
-   values ('<company id>', '<how the company sounds>', '<closing line>', 'https://<estimate page>')
+   insert into public.job_closeout_settings
+     (company_id, content_voice, content_call_to_action, content_link, content_company_facts)
+   values ('<company id>', '<how the company sounds>', '<closing line>', 'https://<estimate page>',
+     E'<fact one>\n<fact two>')
    on conflict (company_id) do update set
      content_voice = excluded.content_voice,
      content_call_to_action = excluded.content_call_to_action,
      content_link = excluded.content_link,
+     content_company_facts = excluded.content_company_facts,
      updated_at = now();
    ```
 

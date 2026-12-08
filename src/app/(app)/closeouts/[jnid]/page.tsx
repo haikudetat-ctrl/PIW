@@ -14,7 +14,7 @@ import { installRange } from "@/modules/closeouts/package-document";
 import { JOBNIMBUS_JOB_URL } from "@/modules/leads/jobnimbus-pipeline";
 import { retryCloseoutWrite, startCloseout } from "../actions";
 import { CloseoutForm } from "./closeout-form";
-import { ContentDrafts, type ContentDraftView } from "./content-drafts";
+import { ContentDrafts, StoryForm, type ContentDraftView } from "./content-drafts";
 
 function shortDate(iso: string | null): string {
   if (!iso) return "Not recorded";
@@ -227,7 +227,7 @@ export default async function CloseoutPage({ params }: { params: Promise<{ jnid:
     const { data: draftRows } = contentOn
       ? await supabase
           .from("job_closeout_content_drafts")
-          .select("id, version, channel, title, body, status, source")
+          .select("id, version, channel, title, body, meta_description, slug, image_alt_text, status, source")
           .eq("closeout_id", closeout.id)
       : { data: null };
     const drafts: ContentDraftView[] = CONTENT_CHANNELS.flatMap((channel: ContentChannel) => {
@@ -240,6 +240,9 @@ export default async function CloseoutPage({ params }: { params: Promise<{ jnid:
               channel,
               title: row.title,
               body: row.body,
+              metaDescription: row.meta_description,
+              slug: row.slug,
+              imageAltText: row.image_alt_text,
               status: row.status as ContentDraftView["status"],
               source: row.source as ContentDraftView["source"],
             },
@@ -263,32 +266,39 @@ export default async function CloseoutPage({ params }: { params: Promise<{ jnid:
             </a>
           </Card>
           {contentOn ? (
-            <Card title="Marketing drafts" flush={drafts.length > 0}>
+            <Card title="Marketing drafts" flush={closeout.photo_release === "granted"}>
               {closeout.photo_release !== "granted" ? (
                 <p className="text-[13px] text-ink-muted">
                   The homeowner did not allow photos to be used publicly, so nothing is drafted for this job.
                 </p>
-              ) : drafts.length > 0 ? (
+              ) : (
                 <>
-                  <p className="mx-5 mb-1 text-[13px] text-ink-muted">
-                    Drafts for a person to edit and post. They name the town only: no homeowner, no street address, no
-                    prices. Nothing is published from here.
-                  </p>
+                  {drafts.length > 0 ? (
+                    <p className="mx-5 mb-1 text-[13px] text-ink-muted">
+                      Drafts for a person to edit and post. They name the town only: no homeowner, no street address, no
+                      prices. Nothing is published from here.
+                    </p>
+                  ) : closeout.content_drafted_at ? null : closeout.content_attempts >= 3 ? (
+                    <p className="mx-5 text-[13px] text-ink-muted">Drafting failed three times.</p>
+                  ) : (
+                    <p className="mx-5 text-[13px] text-ink-muted">
+                      Drafts are being written. They appear here within about ten minutes.
+                    </p>
+                  )}
                   {closeout.content_error ? (
                     <p className="mx-5 mt-2 rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink-muted">{closeout.content_error}</p>
                   ) : null}
                   <ContentDrafts drafts={drafts} jobJnid={job.jnid} />
+                  <div className="border-t border-border">
+                    <StoryForm
+                      closeoutId={closeout.id}
+                      jobJnid={job.jnid}
+                      replacementReason={closeout.replacement_reason}
+                      crewFindings={closeout.crew_findings}
+                      hasDrafts={drafts.length > 0}
+                    />
+                  </div>
                 </>
-              ) : closeout.content_drafted_at ? (
-                <p className="text-[13px] text-ink-muted">{closeout.content_error ?? "Nothing was drafted for this job."}</p>
-              ) : closeout.content_attempts >= 3 ? (
-                <p className="text-[13px] text-ink-muted">
-                  Drafting failed three times{closeout.content_error ? `: ${closeout.content_error}` : "."}
-                </p>
-              ) : (
-                <p className="text-[13px] text-ink-muted">
-                  Drafts are being written. They appear here within about ten minutes of submitting.
-                </p>
               )}
             </Card>
           ) : null}
@@ -347,6 +357,8 @@ export default async function CloseoutPage({ params }: { params: Promise<{ jnid:
             punchItems: closeout.punch_items,
             productionNotes: closeout.production_notes,
             featureNote: closeout.feature_note,
+            replacementReason: closeout.replacement_reason,
+            crewFindings: closeout.crew_findings,
             selectedPhotoJnids: closeout.selected_photo_jnids,
             homeownerUnavailableReason: closeout.homeowner_unavailable_reason,
             photosStatus: closeout.photos_status,

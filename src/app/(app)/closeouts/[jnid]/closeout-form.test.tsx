@@ -25,6 +25,8 @@ function props(overrides: Partial<Parameters<typeof CloseoutForm>[0]> = {}): Par
       punchItems: null,
       productionNotes: null,
       featureNote: null,
+      replacementReason: null,
+      crewFindings: null,
       selectedPhotoJnids: [],
       homeownerUnavailableReason: null,
       photosStatus: "ready",

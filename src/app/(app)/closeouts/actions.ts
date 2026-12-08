@@ -148,7 +148,8 @@ export async function saveContentDraft(formData: FormData) {
   const version = z.coerce.number().int().positive().parse(formData.get("version"));
   const jobJnid = jnidSchema.parse(formData.get("jobJnid"));
   const status = z.enum(["draft", "approved", "dismissed"]).parse(formData.get("intent"));
-  const title = z.string().max(200).catch("").parse(formData.get("title") ?? "");
+  const optional = (name: string, max: number) => z.string().max(max).catch("").parse(formData.get(name) ?? "");
+  const title = optional("title", 200);
   const body = z.string().trim().min(1).max(8000).parse(formData.get("body"));
   const { supabase } = await managerSession();
   const { error } = await supabase.rpc("save_job_closeout_content_draft", {
@@ -157,8 +158,32 @@ export async function saveContentDraft(formData: FormData) {
     p_title: title,
     p_body: body,
     p_status: status,
+    p_meta_description: optional("metaDescription", 200),
+    p_slug: optional("slug", 80),
+    p_image_alt_text: optional("imageAltText", 200),
   });
   if (error) throw new Error(rpcMessage(error));
+  revalidatePath(`/closeouts/${jobJnid}`);
+  revalidatePath("/closeouts");
+}
+
+// Saves the two story answers on a submitted closeout and has its drafts
+// written again from them. Existing drafts, edited or not, are replaced.
+export async function rewriteContentDrafts(formData: FormData) {
+  const closeoutId = z.uuid().parse(formData.get("closeoutId"));
+  const jobJnid = jnidSchema.parse(formData.get("jobJnid"));
+  const replacementReason = z.string().max(280).catch("").parse(formData.get("replacementReason") ?? "");
+  const crewFindings = z.string().max(500).catch("").parse(formData.get("crewFindings") ?? "");
+  const { supabase, access } = await managerSession();
+  const story = await supabase.rpc("save_job_closeout_story", {
+    p_closeout_id: closeoutId,
+    p_replacement_reason: replacementReason,
+    p_crew_findings: crewFindings,
+  });
+  if (story.error) throw new Error(rpcMessage(story.error));
+  const redraft = await supabase.rpc("redraft_job_closeout_content", { p_closeout_id: closeoutId });
+  if (redraft.error) throw new Error(rpcMessage(redraft.error));
+  await requestCloseoutWork(access.companyId, closeoutId);
   revalidatePath(`/closeouts/${jobJnid}`);
   revalidatePath("/closeouts");
 }
