@@ -266,8 +266,7 @@ export function contentPrompt(brief: ContentBrief): { system: string; user: stri
     "- Write for a homeowner in the same town who is wondering what a roof replacement involves.",
     "- Vary the wording between the three pieces. Do not start two of them the same way.",
     `- End each piece with this line exactly: ${closingLine(brief)}`,
-    "Return only JSON in this shape, with no other text:",
-    '{"project_post":{"title":"...","body":"..."},"facebook":{"body":"..."},"google_business":{"body":"..."}}',
+    `Hand the three pieces back by calling ${DRAFTS_TOOL_NAME}. Separate paragraphs with a blank line.`,
     `Lengths: project_post body 120 to 250 words in two to four short paragraphs separated by blank lines; facebook body under ${CHANNEL_MAX_LENGTH.facebook} characters; google_business body under ${CHANNEL_MAX_LENGTH.google_business} characters.`,
   ].join("\n");
   const user = [
@@ -293,6 +292,39 @@ export function checkDraft(draft: Pick<ContentDraft, "channel" | "title" | "body
   if (/—/.test(text)) return { ok: false, reason: "em dash" };
   return { ok: true };
 }
+
+// The model hands its drafts back through a tool call, so the API returns
+// them as an already-parsed object. Asking for JSON as plain text broke on
+// the first quotation mark inside a draft.
+const DRAFTS_TOOL_NAME = "save_drafts";
+const DRAFTS_TOOL = {
+  name: DRAFTS_TOOL_NAME,
+  description: "Save the three marketing drafts for this job.",
+  input_schema: {
+    type: "object",
+    properties: {
+      project_post: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "Headline for the website project post." },
+          body: { type: "string", description: "The website project post." },
+        },
+        required: ["title", "body"],
+      },
+      facebook: {
+        type: "object",
+        properties: { body: { type: "string", description: "The Facebook post." } },
+        required: ["body"],
+      },
+      google_business: {
+        type: "object",
+        properties: { body: { type: "string", description: "The Google Business Profile post." } },
+        required: ["body"],
+      },
+    },
+    required: ["project_post", "facebook", "google_business"],
+  },
+} as const;
 
 function parseModelJson(text: string): unknown {
   const start = text.indexOf("{");
@@ -322,19 +354,32 @@ async function requestModelDrafts(brief: ContentBrief, config: ModelConfig, fetc
     },
     body: JSON.stringify({
       model: config.model,
-      max_tokens: 1500,
+      max_tokens: 2000,
       system: prompt.system,
       messages: [{ role: "user", content: prompt.user }],
+      tools: [DRAFTS_TOOL],
+      tool_choice: { type: "tool", name: DRAFTS_TOOL_NAME },
     }),
     signal: AbortSignal.timeout(45_000),
   });
   if (!response.ok) throw new Error(`model request failed with ${response.status}`);
-  const payload = (await response.json()) as { content?: { type?: string; text?: string }[] };
-  const text = (payload.content ?? [])
-    .filter((block) => block.type === "text" && typeof block.text === "string")
-    .map((block) => block.text)
-    .join("");
-  const parsed = modelDraftsSchema.parse(parseModelJson(text));
+  const payload = (await response.json()) as {
+    stop_reason?: string;
+    content?: { type?: string; text?: string; name?: string; input?: unknown }[];
+  };
+  if (payload.stop_reason === "max_tokens") throw new Error("the model ran out of room before finishing");
+  const blocks = payload.content ?? [];
+  const toolCall = blocks.find((block) => block.type === "tool_use" && block.name === DRAFTS_TOOL_NAME);
+  // Older replies, or a model that ignores the tool, may still answer in text.
+  const raw = toolCall
+    ? toolCall.input
+    : parseModelJson(
+        blocks
+          .filter((block) => block.type === "text" && typeof block.text === "string")
+          .map((block) => block.text)
+          .join(""),
+      );
+  const parsed = modelDraftsSchema.parse(raw);
   return [
     { channel: "project_post", title: parsed.project_post.title, body: parsed.project_post.body, source: "model", model: config.model },
     { channel: "facebook", title: null, body: parsed.facebook.body, source: "model", model: config.model },
