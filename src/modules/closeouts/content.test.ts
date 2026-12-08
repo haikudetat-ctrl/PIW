@@ -43,7 +43,10 @@ function input(overrides: Partial<BriefInput["closeout"]> = {}, job: Partial<Bri
 }
 
 function modelReply(drafts: unknown) {
-  return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(drafts) }] }), { status: 200 });
+  return new Response(
+    JSON.stringify({ stop_reason: "tool_use", content: [{ type: "tool_use", name: "save_drafts", input: drafts }] }),
+    { status: 200 },
+  );
 }
 
 describe("jobCloseoutContentEnabled", () => {
@@ -189,6 +192,43 @@ describe("generateContentDrafts", () => {
     expect(url).toBe("https://api.anthropic.com/v1/messages");
     expect(String(init.body)).not.toContain("Whitfield");
     expect(String(init.body)).not.toContain("Maple");
+    const sent = JSON.parse(String(init.body)) as { tools: { name: string }[]; tool_choice: unknown };
+    expect(sent.tools[0]?.name).toBe("save_drafts");
+    expect(sent.tool_choice).toEqual({ type: "tool", name: "save_drafts" });
+  });
+
+  it("keeps drafts that contain quotation marks and line breaks", async () => {
+    const body = 'The homeowner asked for a "like new" roof.\n\nWe replaced it in two days.';
+    const fetchFn = vi.fn(async () =>
+      modelReply({
+        project_post: { title: 'A "like new" roof in Linwood', body },
+        facebook: { body: 'A "like new" roof in Linwood.' },
+        google_business: { body: "Roof replacement completed in Linwood, NJ." },
+      }),
+    );
+    const result = await generateContentDrafts(built.brief, built.privateTerms, { model, fetchFn });
+    expect(result.notes).toEqual([]);
+    expect(result.drafts[0]?.body).toBe(body);
+  });
+
+  it("still reads a plain-text JSON reply, and falls back when the reply was cut off", async () => {
+    const text = JSON.stringify({
+      project_post: { title: "Linwood roof", body: "We replaced a roof in Linwood." },
+      facebook: { body: "A Linwood roof." },
+      google_business: { body: "Roof replacement completed in Linwood, NJ." },
+    });
+    const plain = await generateContentDrafts(built.brief, built.privateTerms, {
+      model,
+      fetchFn: vi.fn(async () => new Response(JSON.stringify({ content: [{ type: "text", text }] }), { status: 200 })),
+    });
+    expect(plain.drafts.map((draft) => draft.source)).toEqual(["model", "model", "model"]);
+
+    const cut = await generateContentDrafts(built.brief, built.privateTerms, {
+      model,
+      fetchFn: vi.fn(async () => new Response(JSON.stringify({ stop_reason: "max_tokens", content: [] }), { status: 200 })),
+    });
+    expect(cut.drafts.every((draft) => draft.source === "template")).toBe(true);
+    expect(cut.notes[0]).toContain("ran out of room");
   });
 
   it("replaces only the draft that names the homeowner", async () => {
