@@ -483,13 +483,30 @@ function parseModelJson(text: string): unknown {
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
-export type ModelConfig = { apiKey: string; model: string };
+export const CONTENT_EFFORTS = ["low", "medium", "high"] as const;
+export type ContentEffort = (typeof CONTENT_EFFORTS)[number];
 
+export type ModelConfig = { apiKey: string; model: string; effort?: ContentEffort };
+
+// The current models think before they write, and that thinking is billed
+// and counted as output. CLOSEOUT_CONTENT_EFFORT (low, medium or high) turns
+// it down; unset, the model's own default applies.
 export function readModelConfig(environment: Environment): ModelConfig | null {
   const apiKey = environment.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return null;
-  return { apiKey, model: environment.CLOSEOUT_CONTENT_MODEL?.trim() || DEFAULT_CONTENT_MODEL };
+  const effort = CONTENT_EFFORTS.find((level) => level === environment.CLOSEOUT_CONTENT_EFFORT?.trim().toLowerCase());
+  return {
+    apiKey,
+    model: environment.CLOSEOUT_CONTENT_MODEL?.trim() || DEFAULT_CONTENT_MODEL,
+    ...(effort ? { effort } : {}),
+  };
 }
+
+// Room for the model's thinking as well as the drafts. Thinking counts
+// toward this limit even though it is not returned; at 2,500 the model
+// regularly used it all up before writing anything. The drafts themselves
+// are well under 1,500 tokens.
+export const MODEL_MAX_TOKENS = 12_000;
 
 async function requestModelDrafts(brief: ContentBrief, config: ModelConfig, fetchFn: FetchLike): Promise<ContentDraft[]> {
   const prompt = contentPrompt(brief);
@@ -503,12 +520,15 @@ async function requestModelDrafts(brief: ContentBrief, config: ModelConfig, fetc
     },
     body: JSON.stringify({
       model: config.model,
-      max_tokens: 2500,
+      max_tokens: MODEL_MAX_TOKENS,
       system: prompt.system,
       messages: [{ role: "user", content: prompt.user }],
-      output_config: { format: { type: "json_schema", schema: draftsSchema(withProjectPost) } },
+      output_config: {
+        format: { type: "json_schema", schema: draftsSchema(withProjectPost) },
+        ...(config.effort ? { effort: config.effort } : {}),
+      },
     }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(120_000),
   });
   if (!response.ok) {
     // The API's own message says what was wrong with the request. It never
@@ -523,7 +543,9 @@ async function requestModelDrafts(brief: ContentBrief, config: ModelConfig, fetc
     stop_reason?: string;
     content?: { type?: string; text?: string }[];
   };
-  if (payload.stop_reason === "max_tokens") throw new Error("the model ran out of room before finishing");
+  if (payload.stop_reason === "max_tokens") {
+    throw new Error("the model ran out of room before finishing; set CLOSEOUT_CONTENT_EFFORT=low to leave it more");
+  }
   if (payload.stop_reason === "refusal") throw new Error("the model declined to write the drafts");
   const text = (payload.content ?? [])
     .filter((block) => block.type === "text" && typeof block.text === "string")
