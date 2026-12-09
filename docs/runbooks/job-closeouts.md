@@ -100,6 +100,10 @@ Switching it on:
    job's facts. Without it, or when a model's draft fails a check, the
    built-in wording is used and the draft is labeled "Built-in wording".
    `CLOSEOUT_CONTENT_MODEL` overrides the default model.
+   `CLOSEOUT_CONTENT_EFFORT` (`low`, `medium` or `high`) sets how much the
+   model thinks before writing. Thinking is billed as output and counts
+   toward the request's token limit, so a draft costs a few cents rather
+   than a fraction of one; `low` or `medium` brings that down.
 4. Optional: set the company's voice, closing line and link:
 
    ```sql

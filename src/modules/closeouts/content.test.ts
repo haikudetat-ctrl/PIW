@@ -240,6 +240,12 @@ describe("readModelConfig", () => {
     expect(readModelConfig({ ANTHROPIC_API_KEY: "key" })).toEqual({ apiKey: "key", model: "claude-haiku-5-5" });
     expect(readModelConfig({ ANTHROPIC_API_KEY: "key", CLOSEOUT_CONTENT_MODEL: "other" })?.model).toBe("other");
   });
+
+  it("reads an effort level only when it is a known one", () => {
+    expect(readModelConfig({ ANTHROPIC_API_KEY: "key", CLOSEOUT_CONTENT_EFFORT: " Medium " })?.effort).toBe("medium");
+    expect(readModelConfig({ ANTHROPIC_API_KEY: "key", CLOSEOUT_CONTENT_EFFORT: "max" })?.effort).toBeUndefined();
+    expect(readModelConfig({ ANTHROPIC_API_KEY: "key" })).not.toHaveProperty("effort");
+  });
 });
 
 describe("generateContentDrafts", () => {
@@ -274,16 +280,31 @@ describe("generateContentDrafts", () => {
     expect(String(init.body)).not.toContain("Whitfield");
     expect(String(init.body)).not.toContain("Maple");
     const sent = JSON.parse(String(init.body)) as {
+      max_tokens: number;
+      thinking?: unknown;
       tools?: unknown;
       tool_choice?: unknown;
-      output_config: { format: { type: string; schema: { required: string[]; additionalProperties: boolean } } };
+      output_config: { effort?: string; format: { type: string; schema: { required: string[]; additionalProperties: boolean } } };
     };
+    // The model thinks before it writes and that counts toward the limit.
+    expect(sent.max_tokens).toBeGreaterThanOrEqual(8000);
+    expect(sent.thinking).toBeUndefined();
+    expect(sent.output_config.effort).toBeUndefined();
     // Forced tool calls are refused by the current Sonnet and Opus models.
     expect(sent.tools).toBeUndefined();
     expect(sent.tool_choice).toBeUndefined();
     expect(sent.output_config.format.type).toBe("json_schema");
     expect(sent.output_config.format.schema.required).toEqual(["project_post", "facebook", "google_business"]);
     expect(sent.output_config.format.schema.additionalProperties).toBe(false);
+  });
+
+  it("sends the effort level when one is configured", async () => {
+    const fetchFn = vi.fn(async () => modelReply(goodReply));
+    await generateContentDrafts(built.brief, built.privateTerms, { model: { ...model, effort: "low" }, fetchFn });
+    const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    const sent = JSON.parse(String(init.body)) as { output_config: { effort?: string; format: { type: string } } };
+    expect(sent.output_config.effort).toBe("low");
+    expect(sent.output_config.format.type).toBe("json_schema");
   });
 
   it("trims a long search description instead of rejecting the post", async () => {
