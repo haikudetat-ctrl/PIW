@@ -9,6 +9,8 @@
  *   2. Until PIW has Meta Leads Access, reads the "[2Stack Meta Lead]" alert
  *      emails in this Google account's Gmail (last 3 days) and adds any Meta
  *      lead that is not in the sheet yet.
+ * The last three columns (Team notes, Team status, Team status date) are for
+ * people: the sync never writes them, and the sort keeps them with their row.
  *
  * Setup (once): Extensions > Apps Script, paste this file, then
  *   Project Settings > Script properties:
@@ -23,10 +25,13 @@ const META_ALERT_QUERY = 'subject:"2Stack Meta Lead" from:admin@2stacksystems.co
 const HEADER = [
   'Received (ET)', 'Source', 'Name', 'Phone', 'Email', 'Property address', 'Service',
   'Own / rent', 'Status', 'Ad / campaign', 'Form or entry point', 'Lead key',
-  'Row came from', 'Same phone also in', 'Team notes',
+  'Row came from', 'Same phone also in', 'Team notes', 'Team status', 'Team status date',
 ];
 const COL = Object.fromEntries(HEADER.map((name, index) => [name, index]));
-const SYNCED_COLUMNS = HEADER.length - 2; // everything before "Same phone also in"
+const SYNCED_COLUMNS = COL['Same phone also in']; // the sync owns only the columns before this
+// Values that mean "not known here". They never replace a real value someone
+// filled in, such as an own/rent answer imported from a Meta export.
+const PLACEHOLDERS = new Set(['', 'In Meta only (not in alert)', 'Not tracked yet', 'Not answered']);
 
 function setup() {
   ScriptApp.getProjectTriggers()
@@ -75,6 +80,7 @@ function syncLeads() {
       const next = toRow(lead);
       for (let c = 0; c < SYNCED_COLUMNS; c += 1) {
         if (c === COL['Received (ET)']) continue;
+        if (PLACEHOLDERS.has(String(next[c])) && !PLACEHOLDERS.has(String(current[c]))) continue;
         if (String(current[c]) !== String(next[c])) {
           current[c] = next[c];
           changed = true;
@@ -178,7 +184,7 @@ function readMetaAlertEmails() {
 function toRow(lead) {
   return [
     lead.received, lead.source, lead.name, lead.phone, lead.email, lead.address, lead.service,
-    lead.ownRent, lead.status, lead.ad, lead.form, lead.key, lead.origin, '', '',
+    lead.ownRent, lead.status, lead.ad, lead.form, lead.key, lead.origin, '', '', '', '',
   ];
 }
 
