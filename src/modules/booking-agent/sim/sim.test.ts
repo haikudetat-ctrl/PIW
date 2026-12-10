@@ -1,0 +1,116 @@
+// @vitest-environment node
+import {mkdirSync, writeFileSync} from "node:fs";
+import path from "node:path";
+import {describe, expect, it} from "vitest";
+import {handleInboundText} from "../engine";
+import {runScenario, type ScenarioResult} from "./run";
+import {SCENARIOS} from "./scenarios";
+import {SIM_COMPANY, SLOT, World, simLead} from "./world";
+
+describe("synthetic homeowner suite", () => {
+  it("has at least 100 distinct scenarios", () => {
+    expect(SCENARIOS.length).toBeGreaterThanOrEqual(100);
+    expect(new Set(SCENARIOS.map((scenario) => scenario.id)).size).toBe(SCENARIOS.length);
+    expect(new Set(SCENARIOS.map((scenario) => scenario.turns.join("|") + JSON.stringify([scenario.lead, scenario.world, scenario.mode, scenario.knowledge]))).size).toBe(SCENARIOS.length);
+  });
+
+  const results: ScenarioResult[] = [];
+
+  it.each(SCENARIOS.map((scenario, index) => [scenario.id, scenario, index] as const))("%s", async (_id, scenario, index) => {
+    const result = await runScenario(scenario, index);
+    results.push(result);
+    expect(result.violations, "universal rules").toEqual([]);
+    expect(result.misses, `${scenario.category}: ${scenario.persona}`).toEqual([]);
+  });
+
+  it("books one homeowner when two pick the last open time together", async () => {
+    const world = new World();
+    for (const slot of Object.values(SLOT)) if (slot !== SLOT.fri10) world.take(slot);
+    const ports = world.ports();
+    const first = simLead(901);
+    const second = simLead(902, {firstName: "Sam"});
+    await handleInboundText({providerSid: "SM-race-a1", text: "yes"}, SIM_COMPANY, first, ports);
+    await handleInboundText({providerSid: "SM-race-b1", text: "yes"}, SIM_COMPANY, second, ports);
+    const [a, b] = await Promise.all([
+      handleInboundText({providerSid: "SM-race-a2", text: "1"}, SIM_COMPANY, first, ports),
+      handleInboundText({providerSid: "SM-race-b2", text: "1"}, SIM_COMPANY, second, ports),
+    ]);
+    const keys = [a?.replyKey, b?.replyKey].sort();
+    expect(keys).toEqual(["booked", "no_availability"]);
+    expect(world.bookings.size).toBe(1);
+    expect(world.handoffs.map((handoff) => handoff.reason)).toEqual(["no_availability"]);
+  });
+
+  it("re-offers when a racing homeowner loses a time but others remain", async () => {
+    const world = new World();
+    const ports = world.ports();
+    const first = simLead(903);
+    const second = simLead(904);
+    await handleInboundText({providerSid: "SM-race2-a1", text: "yes"}, SIM_COMPANY, first, ports);
+    await handleInboundText({providerSid: "SM-race2-b1", text: "yes"}, SIM_COMPANY, second, ports);
+    const outcomes = await Promise.all([
+      handleInboundText({providerSid: "SM-race2-a2", text: "1"}, SIM_COMPANY, first, ports),
+      handleInboundText({providerSid: "SM-race2-b2", text: "1"}, SIM_COMPANY, second, ports),
+    ]);
+    expect(outcomes.map((outcome) => outcome?.replyKey).sort()).toEqual(["booked", "slot_taken"]);
+    expect(world.bookings.size).toBe(1);
+  });
+
+  it("never books the same message twice when the carrier redelivers during a retry storm", async () => {
+    const world = new World();
+    const ports = world.ports();
+    const lead = simLead(905);
+    await handleInboundText({providerSid: "SM-storm-1", text: "yes"}, SIM_COMPANY, lead, ports);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await handleInboundText({providerSid: "SM-storm-2", text: "2"}, SIM_COMPANY, {...lead, activeBooking: world.bookings.get(lead.leadId) ?? null}, ports);
+    }
+    expect(world.bookings.size).toBe(1);
+    expect(world.reserveCalls).toBe(1);
+    expect(world.sent).toHaveLength(2);
+  });
+
+  it("writes the evaluation report when asked", () => {
+    if (process.env.AGENT_EVAL_REPORT !== "1") return;
+    const categories = [...new Set(SCENARIOS.map((scenario) => scenario.category))];
+    const row = (label: string, set: ScenarioResult[]) => {
+      const turns = set.flatMap((result) => result.records);
+      const passed = set.filter((result) => result.violations.length === 0 && result.misses.length === 0).length;
+      const actions = turns.flatMap((turn) => turn.actions);
+      const booked = actions.filter((action) => (action.type === "reserve" || action.type === "reschedule") && action.outcome.status === "booked").length;
+      const handoffs = actions.filter((action) => action.type === "handoff").length;
+      const optOuts = actions.filter((action) => action.type === "suppress").length;
+      const replies = turns.filter((turn) => turn.replyDisposition === "sent").length;
+      const worst = Math.max(0, ...turns.map((turn) => turn.latencyMs));
+      return `| ${label} | ${set.length} | ${passed} | ${turns.length} | ${booked} | ${handoffs} | ${optOuts} | ${replies} | ${worst} |`;
+    };
+    const violations = results.flatMap((result) => result.violations);
+    const lines = [
+      "# Booking agent evaluation: synthetic homeowner suite",
+      "",
+      "Generated by `AGENT_EVAL_REPORT=1 npx vitest run src/modules/booking-agent/sim`. Do not edit by hand.",
+      "",
+      `Interpreter: rules-v1 (no model, no network). Scenarios: ${results.length}. Universal-rule violations: ${violations.length}.`,
+      "",
+      "| Category | Scenarios | Passed | Turns | Bookings | Handoffs | Opt-outs honoured | Replies sent | Slowest turn (ms) |",
+      "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+      ...categories.map((category) => row(category, results.filter((result) => result.scenario.category === category))),
+      row("**All**", results),
+      "",
+      "## What this does and does not show",
+      "",
+      "- It shows the policy holds its rules on every scripted conversation: no reply after an opt-out, no booking claim without a reservation, no time offered that the calendar does not have, no unapproved claim in any reply.",
+      "- It does not estimate how often the rule interpreter understands real homeowners. The interpreter was adjusted against these same scripts, so the pass rate is a regression gate, not an accuracy figure.",
+      "- Inference cost is zero for this interpreter. Message cost is the carrier's per-segment rate times the replies-sent column.",
+      "",
+      "## Failures",
+      "",
+      ...(results.some((result) => result.misses.length || result.violations.length)
+        ? results.filter((result) => result.misses.length || result.violations.length).map((result) => `- ${result.scenario.id}: ${[...result.violations, ...result.misses].join("; ")}`)
+        : ["None."]),
+      "",
+    ];
+    const out = path.resolve(process.cwd(), "docs/qa");
+    mkdirSync(out, {recursive: true});
+    writeFileSync(path.join(out, "2026-12-05-booking-agent-evaluation.md"), lines.join("\n"));
+  });
+});
