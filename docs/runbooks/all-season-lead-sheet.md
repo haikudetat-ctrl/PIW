@@ -52,4 +52,8 @@ Meta alert emails (today chris@2stacksystems.com is bcc'd on them).
 - Someone renames a header in the Leads tab: the sync stops on purpose and
   emails the owner rather than writing into the wrong column.
 - Status is PIW's stage. Notes typed into synced columns get overwritten; use
-  Team notes.
+  the last three columns (Team notes, Team status, Team status date), which the
+  sync never writes and the sort keeps with their row.
+- A placeholder ("In Meta only (not in alert)", "Not tracked yet", "Not
+  answered" or blank) never replaces a real value, so own/rent answers imported
+  from a Meta Leads Center export stay put.
