@@ -128,6 +128,93 @@ giving every job a thin page of its own, and skip jobs with nothing
 distinctive to say. Near-identical pages per job or per town are what
 Google's spam policies call doorway pages.
 
+## Photos to Google Drive
+
+PIW keeps two small copies of each closeout photo, which is right for the
+form and the PDF and too small for marketing. With the Drive export on, the
+worker also copies the full-size originals from JobNimbus into one Google
+Drive folder per job, so a person can pick, color correct and watermark
+them there.
+
+```
+<parent folder>/
+  2026-11 Plumsted 3890/        month finished, town, job number
+    Job card.txt                the job in a few lines, the story, the manager's picks
+    01 Originals/               001 IMG_4410.jpg, 002 ... in the order taken
+    02 Ready/                   empty: finished images go here
+```
+
+- **When.** As soon as a closeout's photos are prepared, which is a few
+  minutes after "Start closeout". Starting a closeout on an older job is
+  therefore also how its photos get to Drive. The job card is rewritten once
+  more when the closeout is submitted, with the confirmed dates and the story.
+- **What.** Every prepared photo, up to 120 a job, at full size as a JPEG.
+  Each one is re-encoded once, which removes its EXIF, the GPS position
+  included. iPhone HEIC files cannot be decoded here; they stay in
+  JobNimbus and the job card counts them.
+- **What is left out.** Folder names and the job card carry the town and the
+  job number. No street address and no homeowner name.
+- **One way.** Nothing is read back from Drive. A finished image from
+  "02 Ready" is uploaded wherever it is published, by hand.
+- **Not tied to photo permission.** The export does not look at the
+  homeowner's photo release answer. Whether a photo may be published is
+  decided when it is published.
+
+A repeat run copies nothing twice: each file in Drive carries the closeout
+and JobNimbus file ids as app properties, and the worker skips what is
+there. Renaming or moving a job folder inside the parent folder is fine.
+Those properties are only visible to the credentials that wrote them, so
+changing from one Google sign-in to another makes older folders invisible to
+the export; settle the sign-in before switching on.
+
+Switching it on:
+
+1. Apply `supabase/migrations/20261216162221_job_closeout_drive_export.sql`.
+2. Choose how PIW signs in to Google and set the variables in PIW
+   Production. A service account has no storage of its own, so:
+   - **Folder in a shared drive:** create a service account in a Google
+     Cloud project with the Drive API enabled, add it to the shared drive as
+     a Content manager, and put its JSON key in
+     `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON`.
+   - **Folder in a person's My Drive:** create an OAuth client, authorize it
+     once as that person with the `https://www.googleapis.com/auth/drive`
+     scope, and set `GOOGLE_DRIVE_OAUTH_CLIENT_ID`,
+     `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` and
+     `GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN`. Files count against that person's
+     storage, and the export stops if they leave or revoke access.
+3. Set the folder job folders are created in. The id is the last part of the
+   folder's address in Drive:
+
+   ```sql
+   insert into public.job_closeout_settings (company_id, drive_parent_folder_id)
+   values ('<company id>', '<Drive folder id>')
+   on conflict (company_id) do update set
+     drive_parent_folder_id = excluded.drive_parent_folder_id,
+     updated_at = now();
+   ```
+
+4. Set `CLOSEOUT_DRIVE_EXPORT_ENABLED=true` (it also needs
+   `JOB_CLOSEOUTS_ENABLED=true`) and redeploy.
+
+Every closeout whose photos are already prepared is exported on the
+following sweeps, two closeouts per ten-minute run, oldest first. Expect a
+few megabytes per photo: a 50-photo job is roughly 150 to 300 MB in Drive.
+
+The closeout page shows a "Photos in Google Drive" button once the job
+folder exists. A failed export is retried three times, twenty minutes
+apart, then waits for a person. The reason is in
+`job_closeouts.drive_error`; a setup problem (no credentials, folder not
+shared, no storage) says so in plain words. After fixing the cause:
+
+```sql
+update public.job_closeouts
+set drive_attempts = 0, drive_error = null
+where drive_exported_at is null and drive_attempts >= 3;
+```
+
+To send one job's photos again from scratch, delete its folder in Drive and
+set `drive_exported_at = null, drive_attempts = 0` on the closeout.
+
 ## Who can use it
 
 Managers and above (the same access as the pipeline). The production
@@ -187,6 +274,7 @@ The worker runs only where `JOB_CLOSEOUTS_ENABLED=true` and
 | Job missing from the queue | Its delivery receipt name doesn't match `delivery_receipt_pattern`, or the hourly sync hasn't run. Any sold job can still be closed from its job page ("Close out job"). |
 | Photos stuck on "Copying" | `job_closeouts.photos_status`, `photos_error`. Failed preparation is retried twice, ten minutes apart; after that the package goes without photos. |
 | iPhone photos not shown | HEIC can't be decoded here. They stay in JobNimbus and are counted under the photo grid. |
+| No folder in Google Drive | `job_closeouts.drive_error`. See "Photos to Google Drive" above. Nothing is exported until `drive_parent_folder_id` is set for the company. |
 | "Filing failed" | The write's `outcome_detail` on the closeout page. Retry from there once the cause is fixed. |
 | Install days look wrong | They come from photo timestamps (`date_file_created`). The manager's dates win once saved. |
 

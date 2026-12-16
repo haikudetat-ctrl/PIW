@@ -3,6 +3,15 @@ import { closeoutWorkRequested, inngest } from "@/inngest/client";
 import { createServiceClient } from "@/lib/supabase/service";
 import { jobCloseoutContentEnabled } from "@/modules/closeouts/content";
 import { draftCloseoutContent, failCloseoutContent } from "@/modules/closeouts/content-runtime";
+import { EXPORT_BATCH_SIZE, exportPhotoBatch } from "@/modules/closeouts/drive-export";
+import {
+  closeoutDriveExportEnabled,
+  createCloseoutDriveClient,
+  createDriveExportDependencies,
+  failDriveExport,
+  finishDriveExport,
+  prepareDriveFolders,
+} from "@/modules/closeouts/drive-export-runtime";
 import { prepareCloseoutPhotoBatch, MAX_PHOTOS_PER_CLOSEOUT, PHOTO_BATCH_SIZE } from "@/modules/closeouts/photo-prep";
 import {
   closeoutWriteFromRow,
@@ -15,9 +24,11 @@ import {
 import { processCloseoutWrite } from "@/modules/closeouts/writeback";
 
 const MAX_BATCHES = Math.ceil(MAX_PHOTOS_PER_CLOSEOUT / PHOTO_BATCH_SIZE);
+const MAX_EXPORT_BATCHES = Math.ceil(MAX_PHOTOS_PER_CLOSEOUT / EXPORT_BATCH_SIZE);
 
-// Prepares closeout photos, files submitted closeouts to JobNimbus and
-// drafts marketing posts for the ones cleared for it. A
+// Prepares closeout photos, files submitted closeouts to JobNimbus,
+// drafts marketing posts for the ones cleared for it and copies full-size
+// photos to Google Drive. A
 // manager's action sends an event so work starts right away; the sweep
 // catches anything an event missed or a failure left queued.
 export const jobCloseoutWorker = inngest.createFunction(
@@ -107,6 +118,51 @@ export const jobCloseoutWorker = inngest.createFunction(
       }
     }
 
-    return { photos: photoOutcomes, writes: writeOutcomes, content: contentOutcomes };
+    // Full-size photos out to Google Drive, one folder per job, once the
+    // small copies are prepared. Off unless CLOSEOUT_DRIVE_EXPORT_ENABLED is
+    // true. Last in the run because it is the slowest and nothing waits on it.
+    const driveOutcomes: Record<string, string> = {};
+    if (closeoutDriveExportEnabled(process.env)) {
+      const driveWork = await step.run("claim-drive-export", async () => {
+        const { data, error } = await createServiceClient().rpc("claim_job_closeout_drive_export", { p_limit: 2 });
+        if (error) throw new Error("Closeout Drive export claim failed");
+        return data ?? [];
+      });
+      for (const closeout of driveWork) {
+        const run = `drive-${closeout.id}-${closeout.drive_attempts}`;
+        try {
+          const folders = await step.run(`${run}-folders`, () =>
+            prepareDriveFolders(createServiceClient(), closeout, createCloseoutDriveClient(process.env)));
+          for (let batch = 0; batch < MAX_EXPORT_BATCHES; batch += 1) {
+            const result = await step.run(`${run}-${batch}`, async () => {
+              const database = createServiceClient();
+              const client = await createCompanyJobNimbusClient(database, closeout.company_id, process.env);
+              return exportPhotoBatch(
+                closeout.id,
+                folders.originalsFolderId,
+                batch,
+                createDriveExportDependencies(database, client, createCloseoutDriveClient(process.env)),
+              );
+            });
+            if (result.done) break;
+          }
+          await step.run(`${run}-card`, () =>
+            finishDriveExport(createServiceClient(), closeout, folders, createCloseoutDriveClient(process.env)));
+          driveOutcomes[closeout.id] = "exported";
+        } catch (error) {
+          // The claim hands the closeout out again after twenty minutes,
+          // three times in all. Photos already in Drive are skipped.
+          await step.run(`${run}-failed`, () =>
+            failDriveExport(
+              createServiceClient(),
+              closeout.id,
+              error instanceof Error ? error.message : "Copying photos to Google Drive failed",
+            ));
+          driveOutcomes[closeout.id] = "failed";
+        }
+      }
+    }
+
+    return { photos: photoOutcomes, writes: writeOutcomes, content: contentOutcomes, drive: driveOutcomes };
   },
 );
