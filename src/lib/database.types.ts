@@ -2791,6 +2791,7 @@ export type Database = {
           content_company_facts: string | null
           content_link: string | null
           content_voice: string | null
+          drive_parent_folder_id: string | null
           delivery_receipt_pattern: string
           jobnimbus_writeback_enabled: boolean
           package_document_pattern: string
@@ -2804,6 +2805,7 @@ export type Database = {
           content_company_facts?: string | null
           content_link?: string | null
           content_voice?: string | null
+          drive_parent_folder_id?: string | null
           delivery_receipt_pattern?: string
           jobnimbus_writeback_enabled?: boolean
           package_document_pattern?: string
@@ -2817,6 +2819,7 @@ export type Database = {
           content_company_facts?: string | null
           content_link?: string | null
           content_voice?: string | null
+          drive_parent_folder_id?: string | null
           delivery_receipt_pattern?: string
           jobnimbus_writeback_enabled?: boolean
           package_document_pattern?: string
@@ -2846,6 +2849,11 @@ export type Database = {
           crew: string | null
           crew_findings: string | null
           decking_sheets_replaced: number | null
+          drive_attempts: number
+          drive_claimed_until: string | null
+          drive_error: string | null
+          drive_exported_at: string | null
+          drive_folder_id: string | null
           feature_note: string | null
           homeowner_name: string | null
           homeowner_outcome: string | null
@@ -2891,6 +2899,11 @@ export type Database = {
           crew?: string | null
           crew_findings?: string | null
           decking_sheets_replaced?: number | null
+          drive_attempts?: number
+          drive_claimed_until?: string | null
+          drive_error?: string | null
+          drive_exported_at?: string | null
+          drive_folder_id?: string | null
           feature_note?: string | null
           homeowner_name?: string | null
           homeowner_outcome?: string | null
@@ -2936,6 +2949,11 @@ export type Database = {
           crew?: string | null
           crew_findings?: string | null
           decking_sheets_replaced?: number | null
+          drive_attempts?: number
+          drive_claimed_until?: string | null
+          drive_error?: string | null
+          drive_exported_at?: string | null
+          drive_folder_id?: string | null
           feature_note?: string | null
           homeowner_name?: string | null
           homeowner_outcome?: string | null
@@ -9048,6 +9066,70 @@ export type Database = {
           crew: string | null
           crew_findings: string | null
           decking_sheets_replaced: number | null
+          drive_attempts: number
+          drive_claimed_until: string | null
+          drive_error: string | null
+          drive_exported_at: string | null
+          drive_folder_id: string | null
+          feature_note: string | null
+          homeowner_name: string | null
+          homeowner_outcome: string | null
+          homeowner_signature_path: string | null
+          homeowner_signed_at: string | null
+          homeowner_signed_user_agent: string | null
+          homeowner_terms_version: string | null
+          homeowner_unavailable_reason: string | null
+          id: string
+          install_completed_on: string | null
+          install_started_on: string | null
+          job_jnid: string
+          layers_removed: number | null
+          photo_release: string
+          photos_attempts: number
+          photos_claimed_until: string | null
+          photos_error: string | null
+          photos_prepared_at: string | null
+          photos_status: string
+          prefill: Json
+          production_notes: string | null
+          punch_items: string | null
+          replacement_reason: string | null
+          review_request_ok: boolean | null
+          selected_photo_jnids: string[]
+          squares_installed: number | null
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "job_closeouts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      claim_job_closeout_drive_export: {
+        Args: { p_limit?: number }
+        Returns: {
+          checklist: Json
+          company_id: string
+          content_attempts: number
+          content_claimed_until: string | null
+          content_drafted_at: string | null
+          content_error: string | null
+          created_at: string
+          created_by: string | null
+          crew: string | null
+          crew_findings: string | null
+          decking_sheets_replaced: number | null
+          drive_attempts: number
+          drive_claimed_until: string | null
+          drive_error: string | null
+          drive_exported_at: string | null
+          drive_folder_id: string | null
           feature_note: string | null
           homeowner_name: string | null
           homeowner_outcome: string | null
@@ -9102,6 +9184,11 @@ export type Database = {
           crew: string | null
           crew_findings: string | null
           decking_sheets_replaced: number | null
+          drive_attempts: number
+          drive_claimed_until: string | null
+          drive_error: string | null
+          drive_exported_at: string | null
+          drive_folder_id: string | null
           feature_note: string | null
           homeowner_name: string | null
           homeowner_outcome: string | null

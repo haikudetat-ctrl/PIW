@@ -100,6 +100,16 @@ export default async function CloseoutPage({ params }: { params: Promise<{ jnid:
           <a href={jobnimbusUrl} target="_blank" rel="noreferrer" className={secondaryButtonClasses}>
             Open in JobNimbus
           </a>
+          {closeout?.drive_folder_id ? (
+            <a
+              href={`https://drive.google.com/drive/folders/${encodeURIComponent(closeout.drive_folder_id)}`}
+              target="_blank"
+              rel="noreferrer"
+              className={secondaryButtonClasses}
+            >
+              Photos in Google Drive
+            </a>
+          ) : null}
         </div>
       </div>
     </>
