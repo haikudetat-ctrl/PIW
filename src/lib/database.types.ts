@@ -2791,8 +2791,8 @@ export type Database = {
           content_company_facts: string | null
           content_link: string | null
           content_voice: string | null
-          drive_parent_folder_id: string | null
           delivery_receipt_pattern: string
+          drive_parent_folder_id: string | null
           jobnimbus_writeback_enabled: boolean
           package_document_pattern: string
           updated_at: string
@@ -2805,8 +2805,8 @@ export type Database = {
           content_company_facts?: string | null
           content_link?: string | null
           content_voice?: string | null
-          drive_parent_folder_id?: string | null
           delivery_receipt_pattern?: string
+          drive_parent_folder_id?: string | null
           jobnimbus_writeback_enabled?: boolean
           package_document_pattern?: string
           updated_at?: string
@@ -2819,8 +2819,8 @@ export type Database = {
           content_company_facts?: string | null
           content_link?: string | null
           content_voice?: string | null
-          drive_parent_folder_id?: string | null
           delivery_receipt_pattern?: string
+          drive_parent_folder_id?: string | null
           jobnimbus_writeback_enabled?: boolean
           package_document_pattern?: string
           updated_at?: string
