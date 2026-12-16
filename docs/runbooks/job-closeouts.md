@@ -169,7 +169,7 @@ the export; settle the sign-in before switching on.
 
 Switching it on:
 
-1. Apply `supabase/migrations/20261216130000_job_closeout_drive_export.sql`.
+1. Apply `supabase/migrations/20261216162221_job_closeout_drive_export.sql`.
 2. Choose how PIW signs in to Google and set the variables in PIW
    Production. A service account has no storage of its own, so:
    - **Folder in a shared drive:** create a service account in a Google
