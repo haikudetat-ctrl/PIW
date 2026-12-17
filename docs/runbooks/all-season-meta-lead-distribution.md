@@ -34,6 +34,10 @@ instant form import's first 90-day backfill) are not emailed. The subject
 carries the source label: `Meta70`, `Meta30`, `Web Solar`, `Web Roofing`,
 `Roof Estimate`, `Meta Form` or `Lead`.
 
+Since 2026-12-17, `Web Solar` alerts (website leads asking for solar, or solar
+and roofing) go to `allseasonsolar@ymail.com` only. Every other label still
+goes to both inboxes.
+
 ## Architecture and safety
 
 - `public.pipeline_runs` transactionally creates two rows in
