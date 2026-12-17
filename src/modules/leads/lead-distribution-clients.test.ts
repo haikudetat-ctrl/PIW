@@ -116,7 +116,7 @@ describe("lead distribution clients", () => {
     expect(body.text).toContain("Meta30");
   });
 
-  test.each(["Web Solar", "Web Roofing", "Roof Estimate", "Meta Form", "Lead"] as const)(
+  test.each(["Web Roofing", "Roof Estimate", "Meta Form", "Lead"] as const)(
     "emails a %s lead to the Roofing Leads inbox",
     async (source) => {
       let capturedInit: RequestInit | undefined;
@@ -137,6 +137,25 @@ describe("lead distribution clients", () => {
       expect(body.subject).toBe(`[${source}] New lead — Jordan Rivera`);
     },
   );
+
+  test("emails a Web Solar lead to the solar inbox only", async () => {
+    let capturedInit: RequestInit | undefined;
+    const fetcher: typeof fetch = vi.fn(async (_input, init) => {
+      capturedInit = init;
+      return new Response(JSON.stringify({id: "email-789"}), {
+        status: 200, headers: {"content-type": "application/json"},
+      });
+    });
+    const client = new ResendLeadNotificationClient({
+      apiKey: "re_test", fromEmail: "leads@allseason.solar",
+      appBaseUrl: "https://piw.example.com", fetcher,
+    });
+
+    await expect(client.send(lead, "Web Solar")).resolves.toMatchObject({status: "sent", externalId: "email-789"});
+    const body = JSON.parse(capturedInit?.body as string);
+    expect(body.to).toEqual(["allseasonsolar@ymail.com"]);
+    expect(body.subject).toBe("[Web Solar] New lead — Jordan Rivera");
+  });
 
   test.each(["Roof Estimate", "Meta Form", "Lead"] as const)(
     "never submits an email-only %s lead to LeadConduit",
