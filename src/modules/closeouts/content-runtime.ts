@@ -63,15 +63,16 @@ export function briefInputFromCloseout(
 }
 
 // Drafts the marketing pieces for one claimed closeout and marks it
-// done. The claim only hands out submitted closeouts with photo permission;
-// this checks again so a closeout that changed since is never drafted.
+// done. The claim only hands out submitted closeouts whose homeowner did not
+// decline photos; this checks again so a closeout that changed since is
+// never drafted.
 export async function draftCloseoutContent(
   database: Db,
   closeout: CloseoutRow,
   environment: Environment,
   fetchFn?: FetchLike,
 ): Promise<ContentOutcome> {
-  if (closeout.status !== "submitted" || closeout.photo_release !== "granted") {
+  if (closeout.status !== "submitted" || closeout.photo_release === "declined") {
     throw new Error("Closeout is not cleared for marketing drafts");
   }
   const [companyResult, settingsResult] = await Promise.all([

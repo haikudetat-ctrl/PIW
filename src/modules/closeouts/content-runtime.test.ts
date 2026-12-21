@@ -111,6 +111,12 @@ describe("draftCloseoutContent", () => {
     expect(upserts).toHaveLength(0);
   });
 
+  it("drafts a closeout whose homeowner was never asked about photos", async () => {
+    const { database, upserts } = fakeDatabase();
+    await draftCloseoutContent(database, closeout({ photo_release: "not_asked" }), {});
+    expect(upserts[0]?.rows.map((row) => row.channel)).toContain("facebook");
+  });
+
   it("drafts nothing when the job has no town", async () => {
     const { database, upserts, updates } = fakeDatabase();
     const outcome = await draftCloseoutContent(database, closeout({ prefill: { job: { city: null } } }), {});
