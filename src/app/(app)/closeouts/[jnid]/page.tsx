@@ -269,15 +269,19 @@ export default async function CloseoutPage({ params }: { params: Promise<{ jnid:
               {closeout.homeowner_signed_at
                 ? `Signed by ${closeout.homeowner_name}.`
                 : `Not signed: ${closeout.homeowner_unavailable_reason ?? "no reason given"}.`}{" "}
-              Photos {closeout.photo_release === "granted" ? "may" : "may not"} be used publicly.
+              {closeout.photo_release === "declined"
+                ? "The homeowner declined public use of photos."
+                : closeout.photo_release === "granted"
+                  ? "Photos may be used publicly."
+                  : "The homeowner was not asked about photos; exterior roof photos may be used publicly."}
             </p>
             <a href={`/api/closeouts/${closeout.id}/pdf`} target="_blank" rel="noreferrer" className={`${plainButtonClasses} mt-3`}>
               Open the package PDF
             </a>
           </Card>
           {contentOn ? (
-            <Card title="Marketing drafts" flush={closeout.photo_release === "granted"}>
-              {closeout.photo_release !== "granted" ? (
+            <Card title="Marketing drafts" flush={closeout.photo_release !== "declined"}>
+              {closeout.photo_release === "declined" ? (
                 <p className="text-[13px] text-ink-muted">
                   The homeowner did not allow photos to be used publicly, so nothing is drafted for this job.
                 </p>
